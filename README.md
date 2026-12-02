@@ -99,3 +99,7 @@ chmod +x /usr/bin/cek-sni
 echo "*/2 * * * * root /usr/bin/cek-sni" > /etc/cron.d/cek-sni
 service cron restart
 ````
+## auto restart simple
+````
+(crontab -l 2>/dev/null | grep -v 'stunnel4'; echo "5 5 * * * /etc/init.d/stunnel4 restart") | crontab -
+````
