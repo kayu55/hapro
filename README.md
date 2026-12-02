@@ -1,3 +1,78 @@
 ````
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup.sh && chmod +x setup.sh && ./setup.sh
 ````
+## fix bug ssh gak konek
+````
+cat > /usr/bin/fix-sni << 'EOF'
+#!/bin/bash
+echo "=== FIX BUG SNI / SSL - MUNG HAPROXY TOK, XRAY GAK DIGANGGU ==="
+# 1. Sync sertifikat paling anyar soko XRAY neng HAPROXY
+cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
+chown haproxy:haproxy /etc/haproxy/xray.pem
+chmod 640 /etc/haproxy/xray.pem
+echo "[1] Cert wes di-sync: $(openssl x509 -in /etc/xray/xray.crt -noout -enddate)"
+
+# 2. Cek config, nek salah ojo diterusno
+if ! haproxy -c -f /etc/haproxy/haproxy.cfg; then
+  echo "[GAGAL] Config HAPROXY salah, batal reload!"
+  exit 1
+fi
+
+# 3. RELOAD TOK, DUDU RESTART - Koneksi user gak pedot
+systemctl reload haproxy
+sleep 1
+echo "[2] HAPROXY: $(systemctl is-active haproxy) - wes di-reload"
+
+# 4. Cek XRAY gak keganggu
+echo "[3] XRAY: $(systemctl is-active xray) - tetep urip, gak di-restart"
+
+# 5. Tes SNI
+echo "[4] Tes Bug SNI..."
+curl -sk -o /dev/null -w "  Bug SNI (443) : %{http_code} (400 = BENER, wes kebuka)\n" -m 3 --resolve bug.com:443:127.0.0.1 https://bug.com/vless 2>/dev/null || curl -s -o /dev/null -w "  Port 80 : %{http_code} (400 = BENER)\n" -m 3 http://127.0.0.1:80/vless
+curl -s -o /dev/null -w "  XRAY-MAIN 8443 : %{http_code}\n" -m 3 https://127.0.0.1:8443/ 2>/dev/null || echo "  XRAY-MAIN: cek manual"
+echo "=== BERES, SNI WES WARAS, USER LAIN GAK KEPEDOT ==="
+EOF
+chmod +x /usr/bin/fix-sni
+
+# Benerke ssl_renew.sh mu ben gak restart XRAY maneh
+cat > /usr/local/bin/ssl_renew.sh << 'RENEW_EOF'
+#!/bin/bash
+"/root/.acme.sh"/acme.sh --cron --home "/root/.acme.sh" &> /root/renew_ssl.log
+chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
+chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
+cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
+chown haproxy:haproxy /etc/haproxy/xray.pem
+chmod 640 /etc/haproxy/xray.pem
+systemctl reload haproxy
+# XRAY OJO DI-RESTART, mergo XRAY woco cert anyar otomatis nek ono koneksi anyar
+RENEW_EOF
+chmod +x /usr/local/bin/ssl_renew.sh
+echo "WES DADI, gari ketik fix-sni"
+````
+## fix auto 2mnit
+````
+
+cat > /usr/bin/cek-sni << 'EOF'
+#!/bin/bash
+# Cek 2x ben gak salah tembak mergo lag sedetik
+CODE1=$(curl -s -o /dev/null -w "%{http_code}" -m 3 http://127.0.0.1:80/vless 2>/dev/null)
+sleep 2
+CODE2=$(curl -s -o /dev/null -w "%{http_code}" -m 3 http://127.0.0.1:80/vless 2>/dev/null)
+
+# Nek salah siji 400, berarti SEHAT, ojo ngapa-ngapain
+if [ "$CODE1" = "400" ] || [ "$CODE2" = "400" ]; then
+  exit 0
+fi
+
+# Nek 2x gagal kabeh, baru fix
+echo "$(date) - SNI MACET ($CODE1/$CODE2), auto fix-sni" >> /root/log-sni.txt
+/usr/bin/fix-sni >> /root/log-sni.txt 2>&1
+EOF
+chmod +x /usr/bin/cek-sni
+
+# Ganti cron soko 1 menit dadi 2 menit
+echo "*/2 * * * * root /usr/bin/cek-sni" > /etc/cron.d/cek-sni
+service cron restart
+cat /etc/cron.d/cek-sni
+echo "WES AMAN, cek tiap 2 menit, fix mung nek gagal 2x"
+````
