@@ -256,22 +256,18 @@ echo -e " \E[42;1;37m          >>> Install SSH / WS <<<        \E[0m$NC"
 echo -e "└─────────────────────────────────────────┘"
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/ssh-vpn.sh -O /usr/bin/ssh-vpn && sed -i 's/\r$//' /usr/bin/ssh-vpn && chmod +x /usr/bin/ssh-vpn && ssh-vpn
-echo -e "┌─────────────────────────────────────────┐"
-echo -e " \E[42;1;37m            >>> Install Xray <<<         \E[0m$NC"
-echo -e "└─────────────────────────────────────────┘"
-sleep 1
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapro/haproxy-sultanV2.sh -O /usr/bin/haproxy-sultanV2 && sed -i 's/\r$//' /usr/bin/haproxy-sultanV2 && chmod +x /usr/bin/haproxy-sultanV2 && haproxy-sultanV2
 sleep 1
 echo -e "┌─────────────────────────────────────────┐"
-echo -e " \E[42;1;37m           >>> Install Backup <<<           \E[0m$NC"
+echo -e " \E[42;1;37m           >>> Install haproxy <<<           \E[0m$NC"
 echo -e "└─────────────────────────────────────────┘"
 sleep 1
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/backup/set-br.sh && chmod +x set-br.sh && ./set-br.sh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapro/backup.sh -O /usr/bin/backup && sed -i 's/\r$//' /usr/bin/backup && chmod +x /usr/bin/backup
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapro/restore.sh -O /usr/bin/restore && sed -i 's/\r$//' /usr/bin/restore && chmod +x /usr/bin/restore
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapro/cekvps.sh -O /usr/bin/cekvps && sed -i 's/\r$//' /usr/bin/cekvps && chmod +x /usr/bin/cekvps
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapro/babi.sh -O /usr/bin/babi && sed -i 's/\r$//' /usr/bin/babi && chmod +x /usr/bin/babi
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapro/menu.sh -O /usr/bin/menu && sed -i 's/\r$//' /usr/bin/menu && chmod +x /usr/bin/menu
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/backup.sh -O /usr/bin/backup && sed -i 's/\r$//' /usr/bin/backup && chmod +x /usr/bin/backup
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/bin/restore && sed -i 's/\r$//' /usr/bin/restore && chmod +x /usr/bin/restore
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekvps.sh -O /usr/bin/cekvps && sed -i 's/\r$//' /usr/bin/cekvps && chmod +x /usr/bin/cekvps
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/babi.sh -O /usr/bin/babi && sed -i 's/\r$//' /usr/bin/babi && chmod +x /usr/bin/babi
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/menu.sh -O /usr/bin/menu && sed -i 's/\r$//' /usr/bin/menu && chmod +x /usr/bin/menu
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxy-sultanV2.sh -O /usr/bin/haproxy-sultanV2 && sed -i 's/\r$//' /usr/bin/haproxy-sultanV2 && chmod +x /usr/bin/haproxy-sultanV2 && haproxy-sultanV2
 sleep 1
 
 echo -e "${GREEN}Install File ..${NC}"
@@ -299,7 +295,6 @@ wget -q -O /usr/bin/certxray "https://raw.githubusercontent.com/kayu55/aku/main/
 wget -q -O /usr/bin/menu-set "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-set.sh"
 wget -q -O /usr/bin/create_vmess "https://raw.githubusercontent.com/kayu55/aku/main/create_vmess.sh"
 wget -q -O /usr/bin/create_vless "https://raw.githubusercontent.com/kayu55/aku/main/create_vless.sh"
-wget -q -O /usr/bin/babi "https://raw.githubusercontent.com/kayu55/aku/main/ssh/babi.sh"
 wget -q -O /usr/bin/create_trojan "https://raw.githubusercontent.com/kayu55/aku/main/create_trojan.sh"
 wget -q -O /usr/bin/create_ssh "https://raw.githubusercontent.com/kayu55/aku/main/create_ssh.sh"
 wget -q -O /usr/bin/autodel "https://raw.githubusercontent.com/kayu55/aku/main/autodel.sh"
@@ -308,7 +303,6 @@ chmod +x /usr/bin/create_vmess
 chmod +x /usr/bin/create_vless
 chmod +x /usr/bin/create_trojan
 chmod +x /usr/bin/create_ssh
-chmod +x /usr/bin/babi
 chmod +x /usr/bin/trialssh
 chmod +x /usr/bin/cekssh
 chmod +x /usr/bin/trialvmess
