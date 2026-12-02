@@ -76,3 +76,26 @@ service cron restart
 cat /etc/cron.d/cek-sni
 echo "WES AMAN, cek tiap 2 menit, fix mung nek gagal 2x"
 ````
+## pasang 1x auto
+````
+cat > /usr/bin/cek-sni << 'EOF'
+#!/bin/bash
+CODE1=$(curl -s -o /dev/null -w "%{http_code}" -m 3 http://127.0.0.1:80/vless 2>/dev/null)
+sleep 2
+CODE2=$(curl -s -o /dev/null -w "%{http_code}" -m 3 http://127.0.0.1:80/vless 2>/dev/null)
+if [ "$CODE1" = "400" ] || [ "$CODE2" = "400" ]; then
+  exit 0
+fi
+echo "$(date) - SNI MACET ($CODE1/$CODE2), auto fix" >> /root/log-sni.txt
+cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
+chown haproxy:haproxy /etc/haproxy/xray.pem
+chmod 640 /etc/haproxy/xray.pem
+if haproxy -c -f /etc/haproxy/haproxy.cfg; then
+  systemctl reload haproxy
+  echo "$(date) - HAPROXY wes di-reload, XRAY gak diganggu" >> /root/log-sni.txt
+fi
+EOF
+chmod +x /usr/bin/cek-sni
+echo "*/2 * * * * root /usr/bin/cek-sni" > /etc/cron.d/cek-sni
+service cron restart
+````
