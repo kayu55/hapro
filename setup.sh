@@ -271,7 +271,7 @@ chmod +x /usr/bin/menu-vless
 chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxy-sultanV2.sh -O /usr/bin/haproxy-sultanV2 && sed -i 's/\r$//' /usr/bin/haproxy-sultanV2 && chmod +x /usr/bin/haproxy-sultanV2 && haproxy-sultanV2
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxy-V3.sh -O /usr/bin/haproxy-V3.sh && sed -i 's/\r$//' /usr/bin/haproxy-V3.sh && chmod +x /usr/bin/haproxy-V3.sh && haproxy-V3.sh
 sleep 1
 
 echo -e "${GREEN}Install File ..${NC}"
@@ -436,9 +436,9 @@ echo -e "Wa Me +6281931615811"
 echo  ""
 echo  "" | tee -a log-install.txt
 rm -fr /root/vnstat.sh
-rm -fr /root/ssh-vpn2.sh
-rm -fr /root/ins-xray.sh
-rm -fr /root/setup2.sh
+rm -fr /root/ssh-vpn.sh
+rm -fr /root/haproxy-V3.sh
+rm -fr /root/setup.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
 history -c
