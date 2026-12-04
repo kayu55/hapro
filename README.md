@@ -105,21 +105,6 @@ service cron restart
 ````
 ## resik2 sampah
 ````
-# 1. Limit log soko awal - BEN GAK TAU ABOT
-mkdir -p /etc/systemd/journald.conf.d
-cat > /etc/systemd/journald.conf.d/00-limit.conf <<'EOF'
-[Journal]
-SystemMaxUse=100M
-SystemKeepFree=500M
-MaxRetentionSec=2day
-EOF
-systemctl restart systemd-journald
-
-# 2. Gawe restart seng wes fix (seng ono screen -X quit)
-# -> copy paste script restart final mau bengi
-
-### 3. Auto-resik jam 3
-````
 mkdir -p /etc/systemd/journald.conf.d
 cat > /etc/systemd/journald.conf.d/00-limit.conf <<'EOF'
 [Journal]
