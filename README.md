@@ -103,3 +103,37 @@ service cron restart
 ````
 (crontab -l 2>/dev/null | grep -v 'stunnel4'; echo "5 5 * * * /etc/init.d/stunnel4 restart") | crontab -
 ````
+## resik2 sampah
+````
+# 1. Limit log soko awal - BEN GAK TAU ABOT
+mkdir -p /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/00-limit.conf <<'EOF'
+[Journal]
+SystemMaxUse=100M
+SystemKeepFree=500M
+MaxRetentionSec=2day
+EOF
+systemctl restart systemd-journald
+
+# 2. Gawe restart seng wes fix (seng ono screen -X quit)
+# -> copy paste script restart final mau bengi
+
+# 3. Auto-resik mingguan
+# 1. Limit log soko awal - BEN GAK TAU ABOT
+mkdir -p /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/00-limit.conf <<'EOF'
+[Journal]
+SystemMaxUse=100M
+SystemKeepFree=500M
+MaxRetentionSec=2day
+EOF
+systemctl restart systemd-journald
+
+# 2. Gawe restart seng wes fix (seng ono screen -X quit)
+# -> copy paste script restart final mau bengi
+
+# 3. Auto-resik mingguan
+## resik sampah
+````
+(crontab -l 2>/dev/null; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
+````
