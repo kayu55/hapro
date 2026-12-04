@@ -112,7 +112,7 @@ echo -e "${BICyan} │ ${NC} STUNNEL5  ${ORANGE}: $resst ${NC} DROPBEAR  ${ORANG
 echo -e "${BICyan} │ ${NC} WS-STUNEL ${ORANGE}: $ressshws ${NC} UDGPW     ${ORANGE}: $resudpgw ${NC} GOOD      ${ORANGE}: $GOOD ${NC}"
 echo -e " ${BICyan}└─────────────────────────────────────────────────────┘${NC}"
 echo -e "${BICyan} ┌─────────────────────────────────────────────────────┐${NC}"
-echo -e "${BICyan} │  ${NC}📊 BANDWIDTH REAL - VNSTAT ${BICyan}                │${NC}"
+echo -e "${BICyan} │  ${NC}📊 BANDWIDTH REAL - VNSTAT ${BICyan}                         │${NC}"
 echo -e "${BICyan} │                                                     │${NC}"
 printf "${BICyan} │ ${NC} MONTH   : ${ORANGE}%-8s GiB ${NC} RX: ${GREEN}%-8s GiB ${NC} TX: ${GREEN}%s GiB${NC}\n" "$BW_M_TOT" "$BW_M_RX" "$BW_M_TX"
 printf "${BICyan} │ ${NC} DAY     : ${ORANGE}%-8s GiB ${NC} RX: ${GREEN}%-8s GiB ${NC} TX: ${GREEN}%s GiB${NC}\n" "$BW_D_TOT" "$BW_D_RX" "$BW_D_TX"
