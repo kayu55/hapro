@@ -271,7 +271,7 @@ chmod +x /usr/bin/menu-vless
 chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxy-V3.sh -O /usr/bin/haproxy-V3.sh && sed -i 's/\r$//' /usr/bin/haproxy-V3.sh && chmod +x /usr/bin/haproxy-V3.sh && haproxy-V3.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxyV4.sh -O /usr/bin/haproxyV4.sh && sed -i 's/\r$//' /usr/bin/haproxyV4.sh && chmod +x /usr/bin/haproxyV4.sh && haproxyV4.sh
 sleep 1
 
 echo -e "${GREEN}Install File ..${NC}"
