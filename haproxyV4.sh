@@ -28,9 +28,6 @@ NGINX_EOF
 touch /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf
 rm -fr /etc/systemd/system/xray.service
 rm -fr /etc/systemd/system/xray.service.d
-cp -f /etc/xray/config.json /etc/xray/config.json.bak 2>/dev/null
-cp -f /etc/xray/port.conf /etc/xray/port.conf.bak 2>/dev/null
-rm -fr /etc/xray/config.json
 echo -e "[ ${green}INFO${NC} ] Setting waktu & install paket"
 apt install -y iptables iptables-persistent chrony curl socat xz-utils wget gnupg2 dnsutils lsb-release zip pwgen openssl netcat cron bash-completion ntpdate 2>/dev/null
 ntpdate pool.ntp.org
@@ -68,7 +65,7 @@ RENEW_EOF
 chmod +x /usr/local/bin/ssl_renew.sh
 if ! grep -q 'ssl_renew.sh' /var/spool/cron/crontabs/root;then (crontab -l;echo "0 0 */5 * * /usr/local/bin/ssl_renew.sh") | crontab;fi
 echo -e "${green}╔══════════════════════════════════════════════════╗${NC}"
-echo -e "${green}║ ARYA - XRAY HAPROXY WS + GRPC - SULTAN IRIT V3 - FIX SSH WS 2H ║${NC}"
+echo -e "${green}║ ARYA - XRAY HAPROXY WS + GRPC - SULTAN IRIT V3 - 24H ║${NC}"
 echo -e "${green}╚══════════════════════════════════════════════════╝${NC}"
 mkdir -p /usr/bin/xray /etc/xray /usr/local/etc/xray
 vless=10001
@@ -112,11 +109,11 @@ defaults
     option dontlognull
     option http-keep-alive
     timeout connect 5s
-    timeout client 2h
-    timeout server 2h
+    timeout client 24h
+    timeout server 24h
     timeout http-request 10s
     timeout http-keep-alive 60s
-    timeout tunnel 2h
+    timeout tunnel 24h
 frontend multiport
     mode tcp
     bind *:222 tfo
@@ -252,17 +249,16 @@ backend ssh-ws
     balance leastconn
     option http-keep-alive
     option forwardfor
-    timeout tunnel 2h
-    timeout server 2h
+    timeout tunnel 24h
+    timeout server 24h
     server ssh1 127.0.0.1:700 check maxconn 5000
 HAPROXY_EOF
 cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
 chown haproxy:haproxy /etc/haproxy/xray.pem
 chmod 640 /etc/haproxy/xray.pem
 haproxy -c -f /etc/haproxy/haproxy.cfg
-OLD_UUID=$(grep -o '"id": *"[^"]*"' /etc/xray/config.json.bak 2>/dev/null | head -n 1 | cut -d'"' -f4)
-if [[ "$OLD_UUID" != "" ]]; then uuid=$OLD_UUID; else uuid=$(cat /proc/sys/kernel/random/uuid); fi
-rm /etc/xray/config.json.bak
+uuid=$(grep -o '"id": *"[^"]*"' /etc/xray/config.json 2>/dev/null | head -n 1 | cut -d'"' -f4)
+if [[ "$uuid" == "" ]]; then uuid=$(cat /proc/sys/kernel/random/uuid); fi
 cat > /etc/xray/config.json <<XRAY_EOF
 {
   "log" : {
@@ -590,7 +586,6 @@ curl -s -o /dev/null -w "nginx port 81: %{http_code} (200/404 = bener, NGINX URI
 cat /etc/xray/port.conf
 crontab -l 2>/dev/null | grep -v 'fix-menu.sh' | crontab -
 rm -f /root/fix-menu.sh /root/cek-haproxy.sh /root/cek-bener.sh
-# ==== TAMBAHAN FINAL - FIX LOG BEN GAK TAU 1GB MANEH ====
 echo -e "[ ${GREEN}INFO${NC} ] Limit log journal + auto-resik saben dino jam 3 isuk"
 mkdir -p /etc/systemd/journald.conf.d
 cat > /etc/systemd/journald.conf.d/00-limit.conf <<'JOURNAL_EOF'
@@ -603,7 +598,6 @@ systemctl restart systemd-journald
 (crontab -l 2>/dev/null | grep -v "journalctl --vacuum"; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
 echo -e "[ ${GREEN}INFO${NC} ] Log wes di-limit 100M, cron jam 3 isuk wes kepasang"
-# ==== AKHIR TAMBAHAN FINAL ====
-echo "WES - SULTAN IRIT V3 - FIX SSH WS 2H - MAXIMAL - FIXED + FIX LOG"
+echo "WES - SULTAN IRIT V3 - 24H - FIXED - NO DELETE USER"
 cd /usr/bin
-rm -fr upray
+rm -fr haproxyV4.sh
