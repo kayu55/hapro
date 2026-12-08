@@ -273,6 +273,8 @@ chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxyV4.sh -O /usr/bin/haproxyV4.sh && sed -i 's/\r$//' /usr/bin/haproxyV4.sh && chmod +x /usr/bin/haproxyV4.sh && haproxyV4.sh
 sleep 1
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
+sleep 1
 
 echo -e "${GREEN}Install File ..${NC}"
 echo -e "${GREEN}Download Data Menu${NC}"
