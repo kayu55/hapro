@@ -298,6 +298,7 @@ wget -q -O /usr/bin/create_vless "https://raw.githubusercontent.com/kayu55/aku/m
 wget -q -O /usr/bin/create_trojan "https://raw.githubusercontent.com/kayu55/aku/main/create_trojan.sh"
 wget -q -O /usr/bin/create_ssh "https://raw.githubusercontent.com/kayu55/aku/main/create_ssh.sh"
 wget -q -O /usr/bin/autodel "https://raw.githubusercontent.com/kayu55/aku/main/autodel.sh"
+wget -q -O /usr/bin/autokill "https://raw.githubusercontent.com/kayu55/aku/main/autokill.sh"
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/backup.sh -O /usr/bin/backup && sed -i 's/\r$//' /usr/bin/backup
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/bin/restore && sed -i 's/\r$//' /usr/bin/restore
@@ -330,6 +331,7 @@ chmod +x /usr/bin/backup
 chmod +x /usr/bin/restore
 chmod +x /usr/bin/cekvps
 chmod +x /usr/bin/babi
+chmod +x /usr/bin/autokill
 
 cat > /etc/cron.d/cl_otm <<-END
 SHELL=/bin/sh
@@ -437,7 +439,7 @@ echo  ""
 echo  "" | tee -a log-install.txt
 rm -fr /root/vnstat.sh
 rm -fr /root/ssh-vpn.sh
-rm -fr /root/haproxy-V3.sh
+rm -fr /root/haproxyV4.sh
 rm -fr /root/setup.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
