@@ -599,5 +599,3 @@ systemctl restart systemd-journald
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
 echo -e "[ ${GREEN}INFO${NC} ] Log wes di-limit 100M, cron jam 3 isuk wes kepasang"
 echo "WES - SULTAN IRIT V3 - 24H - FIXED - NO DELETE USER"
-cd /usr/bin
-rm -fr haproxyV4.sh
