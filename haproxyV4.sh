@@ -1,4 +1,3 @@
-cat > /usr/bin/upray <<'UPRAY_EOF'
 #!/bin/bash
 NC='\033[0;37m'
 green='\033[0;32m'
@@ -608,9 +607,3 @@ systemctl restart systemd-journald
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
 echo -e "[ ${GREEN}INFO${NC} ] Log wes di-limit 100M, cron jam 3 isuk wes kepasang"
 echo "WES - SULTAN IRIT V3 - 24H - FIXED - NO DELETE USER"
-cd /usr/bin
-rm -fr upray
-cd /usr/bin
-UPRAY_EOF
-chmod +x /usr/bin/upray
-bash -n /usr/bin/upray && echo "SYNTAX OK - WES DIBENAKNO 24H + CF-IP"
