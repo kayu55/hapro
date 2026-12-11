@@ -1,3 +1,4 @@
+cat > /usr/bin/upray <<'UPRAY_EOF'
 #!/bin/bash
 NC='\033[0;37m'
 green='\033[0;32m'
@@ -140,6 +141,9 @@ frontend multiports
     bind abns@haproxy-http accept-proxy tfo
     option http-keep-alive
     option accept-invalid-http-request
+    option forwardfor
+    http-request set-header X-Real-IP %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
+    http-request set-header X-Forwarded-For %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
     maxconn 8000
     acl is-vless path_beg /vless
     acl is-vmess path_beg /vmess
@@ -157,6 +161,9 @@ frontend bug-sni-terminator
     bind abns@haproxy-bug-sni accept-proxy ssl crt /etc/haproxy/xray.pem alpn h2,http/1.1 tfo
     option accept-invalid-http-request
     option http-keep-alive
+    option forwardfor
+    http-request set-header X-Real-IP %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
+    http-request set-header X-Forwarded-For %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
     maxconn 8000
     acl is-vless path_beg /vless
     acl is-vmess path_beg /vmess
@@ -190,6 +197,8 @@ frontend grpc-in
     mode http
     option http-keep-alive
     option forwardfor
+    http-request set-header X-Real-IP %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
+    http-request set-header X-Forwarded-For %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
     maxconn 5000
     acl is-vless-grpc path_beg /vless-grpc
     acl is-vmess-grpc path_beg /vmess-grpc
@@ -599,3 +608,9 @@ systemctl restart systemd-journald
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
 echo -e "[ ${GREEN}INFO${NC} ] Log wes di-limit 100M, cron jam 3 isuk wes kepasang"
 echo "WES - SULTAN IRIT V3 - 24H - FIXED - NO DELETE USER"
+cd /usr/bin
+rm -fr upray
+cd /usr/bin
+UPRAY_EOF
+chmod +x /usr/bin/upray
+bash -n /usr/bin/upray && echo "SYNTAX OK - WES DIBENAKNO 24H + CF-IP"
