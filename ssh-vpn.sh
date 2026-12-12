@@ -3,6 +3,7 @@
 # Quick Setup | Script Setup Manager
 # Edition : Stable Edition - FINAL FIX BadVPN + Torrent Enteng
 # (C) Copyright 2025
+# FIX: Stunnel4 auto-on after reboot - Final
 # =========================================
 
 clear
@@ -201,70 +202,99 @@ echo "/bin/false" >> /etc/shells
 echo "/usr/sbin/nologin" >> /etc/shells
 fi
 
-cd /root/
-wget -q "https://raw.githubusercontent.com/kayu55/aku/main/tools/stunnel5.zip"
-unzip stunnel5.zip
-cd /root/stunnel
-chmod +x configure
-./configure
-make
-make install
-cd /root
-rm -r -f stunnel
-rm -f stunnel5.zip
-rm -fr /etc/stunnel5
-mkdir -p /etc/stunnel5
-chmod 644 /etc/stunnel5
-
-cat > /etc/stunnel5/stunnel5.conf <<-END
-cert = /etc/xray/xray.crt
-key = /etc/xray/xray.key
+# =========================================
+# STUNNEL4 - FINAL FIX: AUTO-ON AFTER REBOOT
+# Kesimpulan: config default [https] + Type=forking + init.d dobel = reboot off
+# Fix: hapus [https], Type=simple, matikan init.d, sleep 5 nunggu haproxy
+# =========================================
+echo -e "[ ${green}INFO$NC ] Installing Stunnel4 Final..."
+systemctl stop stunnel4 2>/dev/null || true
+systemctl stop stunnel5 2>/dev/null || true
+systemctl disable stunnel5 2>/dev/null || true
+pkill -9 stunnel 2>/dev/null || true
+sleep 2
+rm -rf /root/stunnel /root/stunnel5.zip /etc/stunnel5 /etc/systemd/system/stunnel5.service /etc/init.d/stunnel5 /usr/local/bin/stunnel5 2>/dev/null || true
+# Matikan init.d jadul ben gak tabrakan karo systemd - penyebab reboot off
+update-rc.d stunnel4 disable 2>/dev/null || true
+chmod -x /etc/init.d/stunnel4 2>/dev/null || true
+# Install - pakai --force-confdef ben apt gak nimpa config lama nek install ulang
+if command -v apt-get >/dev/null 2>&1; then
+  apt update -y
+  DEBIAN_FRONTEND=noninteractive apt install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" stunnel4
+elif command -v dnf >/dev/null 2>&1; then
+  dnf install -y stunnel
+elif command -v yum >/dev/null 2>&1; then
+  yum install -y stunnel
+elif command -v apk >/dev/null 2>&1; then
+  apk add stunnel
+elif command -v pacman >/dev/null 2>&1; then
+  pacman -S --noconfirm stunnel
+elif command -v zypper >/dev/null 2>&1; then
+  zypper install -y stunnel
+fi
+# Ubuntu 20.04 pakai FILES, bukan ENABLED - pastikan FILES ngarah ke config bener
+if [ -f /etc/default/stunnel4 ]; then
+  sed -i 's/ENABLED=0/ENABLED=1/g' /etc/default/stunnel4
+  grep -q "ENABLED=1" /etc/default/stunnel4 || echo "ENABLED=1" >> /etc/default/stunnel4
+  grep -q 'FILES=' /etc/default/stunnel4 || echo 'FILES="/etc/stunnel/stunnel.conf"' >> /etc/default/stunnel4
+  sed -i 's|^FILES=.*|FILES="/etc/stunnel/stunnel.conf"|' /etc/default/stunnel4
+fi
+mkdir -p /etc/stunnel
+# Cert permanen, ojo nggantung xray.crt (pas boot xray durung jalan, cert ilang -> stunnel gagal)
+openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -keyout /etc/stunnel/stunnel.pem -out /etc/stunnel/stunnel.pem -subj "/CN=localhost" 2>/dev/null
+chmod 600 /etc/stunnel/stunnel.pem
+# TIMPA TOTAL config default [https] - INI BIANG Address already in use
+cat > /etc/stunnel/stunnel.conf <<-END
+pid = /var/run/stunnel4.pid
+cert = /etc/stunnel/stunnel.pem
+key = /etc/stunnel/stunnel.pem
 client = no
 socket = a:SO_REUSEADDR=1
 socket = l:TCP_NODELAY=1
 socket = r:TCP_NODELAY=1
-[dropbear]
+foreground = yes
+[dropbear-447]
 accept = 447
 connect = 127.0.0.1:109
-[dropbear]
+[dropbear-444]
 accept = 444
 connect = 127.0.0.1:143
-[openssh]
+[openssh-445]
 accept = 445
 connect = 127.0.0.1:22
-[openssh]
+[openssh-777]
 accept = 777
 connect = 127.0.0.1:2253
 END
-
-rm -fr /etc/systemd/system/stunnel5.service
-cat > /etc/systemd/system/stunnel5.service << END
+cat > /etc/systemd/system/stunnel4.service <<-END
 [Unit]
-Description=Stunnel5 Service
-Documentation=https://stunnel.org
-Documentation=https://nekopoi.care
-After=syslog.target network-online.target
+Description=Stunnel4 TLS Tunnel
+After=network-online.target haproxy.service
+Wants=network-online.target
 [Service]
-ExecStart=/usr/local/bin/stunnel5 /etc/stunnel5/stunnel5.conf
-Type=forking
+Type=simple
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/bin/stunnel4 /etc/stunnel/stunnel.conf
+ExecReload=/bin/kill -HUP \$MAINPID
+Restart=always
+RestartSec=5
 [Install]
 WantedBy=multi-user.target
 END
-
-rm -fr /etc/init.d/stunnel5
-wget -q -O /etc/init.d/stunnel5 "https://raw.githubusercontent.com/kayu55/aku/main/tools/stunnel5.init"
-chmod +x /etc/init.d/stunnel5
-cp -r /usr/local/bin/stunnel /usr/local/bin/stunnel5
-rm -r -f /usr/local/share/doc/stunnel/
-rm -r -f /usr/local/etc/stunnel/
-rm -f /usr/local/bin/stunnel
-rm -f /usr/local/bin/stunnel3
-rm -f /usr/local/bin/stunnel4
-
+# Backup jurus pamungkas: cron @reboot + rc.local ben tetep on walau systemd gagal
+(crontab -l 2>/dev/null | grep -v stunnel4; echo "@reboot sleep 15 && systemctl restart stunnel4") | crontab - 2>/dev/null || true
+grep -q "stunnel4" /etc/rc.local || sed -i 's/^exit 0/sleep 10 \&\& systemctl restart stunnel4\n\nexit 0/' /etc/rc.local
 systemctl daemon-reload >/dev/null 2>&1
-systemctl enable stunnel5 >/dev/null 2>&1
-systemctl start stunnel5 >/dev/null 2>&1
-systemctl restart stunnel5 >/dev/null 2>&1
+systemctl enable stunnel4 >/dev/null 2>&1
+pkill -9 stunnel 2>/dev/null || true
+sleep 2
+systemctl restart stunnel4 >/dev/null 2>&1
+sleep 3
+systemctl status stunnel4 --no-pager | head -n 10
+ss -tlnp | grep -E '444|445|447|777' || echo "Cek port stunnel4"
+# =========================================
+# SELESAI STUNNEL4 FINAL
+# =========================================
 
 sleep 1
 echo -e "[ ${green}INFO$NC ] Install bbr"
@@ -394,6 +424,7 @@ cat >/etc/rc.local <<EOF
 iptables -I INPUT -p udp --dport 5300 -j ACCEPT
 iptables -t nat -I PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300
 systemctl restart netfilter-persistent
+sleep 10 && systemctl restart stunnel4
 screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000
 screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000
 screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000
@@ -420,8 +451,8 @@ sleep 1
 echo -e "[ ${green}ok${NC} ] Restarting Fail2ban"
 /etc/init.d/fail2ban restart >/dev/null 2>&1
 sleep 1
-echo -e "[ ${green}ok${NC} ] Restarting Stunnel5"
-/etc/init.d/stunnel5 restart >/dev/null 2>&1
+echo -e "[ ${green}ok${NC} ] Restarting Stunnel4"
+systemctl restart stunnel4 >/dev/null 2>&1
 sleep 1
 echo -e "[ ${green}ok${NC} ] Restarting Vnstat"
 /etc/init.d/vnstat restart >/dev/null 2>&1
