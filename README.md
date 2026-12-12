@@ -116,3 +116,7 @@ systemctl restart systemd-journald
 
 (crontab -l 2>/dev/null; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
 ````
+### login rot
+````
+passwd root; sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/g; s/#PermitRootLogin.*/PermitRootLogin yes/; s/PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/60-cloudimg-settings.conf; echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config.d/60-cloudimg-settings.conf; echo "PermitRootLogin yes" >> /etc/ssh/sshd_config.d/60-cloudimg-settings.conf; systemctl restart ssh; sshd -T | grep -i -E "permitroot|passwordauth"
+````
