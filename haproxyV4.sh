@@ -37,9 +37,11 @@ systemctl enable chrony; systemctl restart chrony
 echo -e "[ ${green}INFO${NC} ] Downloading Xray core"
 domainSock_dir="/run/xray";! [ -d $domainSock_dir ] && mkdir $domainSock_dir
 chown www-data.www-data $domainSock_dir
-mkdir -p /var/log/xray /etc/xray /home/vps/public_html
+mkdir -p /var/log/xray /etc/xray /home/vps/public_html /etc/haproxy
 chown -R www-data:www-data /var/log/xray /etc/xray
+chmod 755 /etc/xray /var/log/xray
 touch /var/log/xray/access.log /var/log/xray/error.log
+chmod 644 /var/log/xray/*.log 2>/dev/null
 mkdir -p /root/.acme.sh
 curl https://acme-install.netlify.app/acme.sh -o /root/.acme.sh/acme.sh
 chmod +x /root/.acme.sh/acme.sh
@@ -48,17 +50,27 @@ chmod +x /root/.acme.sh/acme.sh
 systemctl stop haproxy nginx 2>/dev/null; sleep 1
 /root/.acme.sh/acme.sh --issue -d $domain --standalone -k ec-256
 ~/.acme.sh/acme.sh --installcert -d $domain --fullchainpath /etc/xray/xray.crt --keypath /etc/xray/xray.key --ecc
-chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
-chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
+# FIX 6 - Guard cert, ojo nimpa pem nek cert kosong
+if [[ -s /etc/xray/xray.crt && -s /etc/xray/xray.key ]]; then
+  chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
+  chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
+  mkdir -p /etc/haproxy
+  cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
+  chown haproxy:haproxy /etc/haproxy/xray.pem; chmod 640 /etc/haproxy/xray.pem
+else
+  echo "CERT KOSONG, xray.pem lawas gak tak timpa"
+fi
 cat > /usr/local/bin/ssl_renew.sh <<'RENEW_EOF'
 #!/bin/bash
 systemctl stop haproxy
 "/root/.acme.sh"/acme.sh --cron --home "/root/.acme.sh" &> /root/renew_ssl.log
-chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
-chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
-cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
-chown haproxy:haproxy /etc/haproxy/xray.pem
-chmod 640 /etc/haproxy/xray.pem
+if [[ -s /etc/xray/xray.crt && -s /etc/xray/xray.key ]]; then
+  chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
+  chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
+  cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
+  chown haproxy:haproxy /etc/haproxy/xray.pem
+  chmod 640 /etc/haproxy/xray.pem
+fi
 systemctl start haproxy
 systemctl restart xray haproxy
 RENEW_EOF
@@ -82,6 +94,9 @@ echo "VLESS GRPC : $vlessgrpc" >> /etc/xray/port.conf
 echo "VMESS GRPC : $vmessgrpc" >> /etc/xray/port.conf
 echo "TROJAN GRPC: $trojangrpc" >> /etc/xray/port.conf
 echo "XRAY MAIN  : $xraymain" >> /etc/xray/port.conf
+# FIX 1 - INSTALL XRAY DISIK, SAKDURUNGE TULIS CONFIG, BEN GAK KETIMPA INSTALLER
+if ! bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install; then echo "❌ Instalasi Xray gagal."; exit 1; fi
+rm -rf /etc/systemd/system/xray.service.d
 apt install -y haproxy
 mkdir -p /var/lib/haproxy /etc/haproxy/errors /run/haproxy
 chown haproxy:haproxy /var/lib/haproxy /run/haproxy
@@ -261,9 +276,11 @@ backend ssh-ws
     timeout server 24h
     server ssh1 127.0.0.1:700 check maxconn 5000
 HAPROXY_EOF
-cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
-chown haproxy:haproxy /etc/haproxy/xray.pem
-chmod 640 /etc/haproxy/xray.pem
+if [[ -s /etc/xray/xray.crt && -s /etc/xray/xray.key ]]; then
+  cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
+  chown haproxy:haproxy /etc/haproxy/xray.pem
+  chmod 640 /etc/haproxy/xray.pem
+fi
 haproxy -c -f /etc/haproxy/haproxy.cfg
 uuid=$(grep -o '"id": *"[^"]*"' /etc/xray/config.json 2>/dev/null | head -n 1 | cut -d'"' -f4)
 if [[ "$uuid" == "" ]]; then uuid=$(cat /proc/sys/kernel/random/uuid); fi
@@ -331,7 +348,6 @@ cat > /etc/xray/config.json <<XRAY_EOF
         "clients": [
           {
             "id": "${uuid}"
-#vless
              }
           ]
        },
@@ -354,7 +370,6 @@ cat > /etc/xray/config.json <<XRAY_EOF
           {
             "id": "${uuid}",
             "alterId": 0
-#vmess
           }
         ]
       },
@@ -377,7 +392,6 @@ cat > /etc/xray/config.json <<XRAY_EOF
         "clients": [
           {
             "password": "${uuid}"
-#trojanws
           }
         ],
         "udp": true
@@ -401,7 +415,6 @@ cat > /etc/xray/config.json <<XRAY_EOF
         "clients": [
           {
             "id": "${uuid}"
-#vlessgrpc
              }
           ]
        },
@@ -424,7 +437,6 @@ cat > /etc/xray/config.json <<XRAY_EOF
           {
             "id": "${uuid}",
             "alterId": 0
-#vmessgrpc
              }
           ]
        },
@@ -447,7 +459,6 @@ cat > /etc/xray/config.json <<XRAY_EOF
         "clients": [
           {
             "password": "${uuid}"
-#trojangrpc
           }
         ],
         "sockopt": {
@@ -538,16 +549,17 @@ cat > /etc/xray/config.json <<XRAY_EOF
 }
 XRAY_EOF
 cp -f /etc/xray/config.json /usr/local/etc/xray/config.json
-if ! bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install; then echo "❌ Instalasi Xray gagal."; exit 1; fi
 mkdir -p /var/log/xray /etc/xray
 touch /var/log/xray/access.log /var/log/xray/error.log
 chown -R www-data:www-data /var/log/xray /etc/xray
-chmod 755 /var/log/xray; chmod 644 /var/log/xray/*.log
-chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
-chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
-cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
-chown haproxy:haproxy /etc/haproxy/xray.pem
-chmod 640 /etc/haproxy/xray.pem
+chmod 755 /var/log/xray /etc/xray; chmod 644 /var/log/xray/*.log
+if [[ -s /etc/xray/xray.crt && -s /etc/xray/xray.key ]]; then
+  chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
+  chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
+  cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
+  chown haproxy:haproxy /etc/haproxy/xray.pem
+  chmod 640 /etc/haproxy/xray.pem
+fi
 touch /etc/nginx/stream.conf /etc/nginx/conf.d/grpc-tls.conf 2>/dev/null
 cat > /etc/systemd/system/xray.service <<SERVICE_EOF
 [Unit]
@@ -561,11 +573,13 @@ AmbientCapabilities=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
 NoNewPrivileges=true
 ExecStart=/usr/local/bin/xray run -config /etc/xray/config.json
 Restart=on-failure
+RestartSec=3
 LimitNPROC=10000
 LimitNOFILE=1000000
 [Install]
 WantedBy=multi-user.target
 SERVICE_EOF
+rm -rf /etc/systemd/system/xray.service.d
 mkdir -p /etc/systemd/system/haproxy.service.d
 cat > /etc/systemd/system/haproxy.service.d/override.conf <<OVERRIDE_EOF
 [Unit]
@@ -588,6 +602,12 @@ sleep 1
 systemctl restart xray haproxy ws-stunnel 2>/dev/null
 sleep 2
 echo -e "[ ${GREEN}ok${NC} ] STATUS: XRAY=$(systemctl is-active xray) HAPROXY=$(systemctl is-active haproxy) NGINX=$(systemctl is-active nginx)"
+if [[ "$(systemctl is-active xray)" != "active" ]]; then
+  echo -e "[ ${GREEN}INFO${NC} ] Xray isih off, retry + log:"
+  systemctl restart xray; sleep 2
+  echo -e "[ ${GREEN}ok${NC} ] RETRY XRAY=$(systemctl is-active xray)"
+  journalctl -u xray --no-pager -n 20
+fi
 nginx -t
 curl -s -o /dev/null -w "vless port 80: %{http_code} (400 = bener)\n" -m 3 http://127.0.0.1:80/vless
 curl -s -o /dev/null -w "nginx port 81: %{http_code} (200/404 = bener, NGINX URIP)\n" -m 3 http://127.0.0.1:81/
