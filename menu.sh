@@ -1,5 +1,4 @@
 #!/bin/bash
-# MENU ENTENG V3 - Bandwidth rapi, angka tok, GiB neng tampilan
 CFG=/etc/xray/config.json
 read VMESS_C VLESS_C TROJAN_C <<< $(awk '
   /"protocol"[[:space:]]*:[[:space:]]*"(vmess|vless|trojan)"/{if($0~/vmess/)c="vm"; else if($0~/vless/)c="vl"; else c="tr"}
@@ -13,64 +12,32 @@ read VMESS_C VLESS_C TROJAN_C <<< $(awk '
   }
   END{print vm+0, vl+0, tr+0}' "$CFG" 2>/dev/null)
 ssh1="$(awk -F: '$3 >= 1000 && $1 != "nobody" {print $1}' /etc/passwd | wc -l)"
-NC='\033[0;37m'
-BICyan='\033[0;34m'
-ICyan='\033[0;36m'
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-green='\033[0;32m'
-red='\033[0;31m'
-BLUE='\033[0;34m'
-CYAN='\033[0;36m'
-LIGHT='\033[0;37m'
-KN='\033[1;33m'
-ORANGE='\033[0;33m'
-PINK='\033[0;35m'
+NC='\033[0;37m'; BICyan='\033[0;34m'; ICyan='\033[0;36m'; RED='\033[0;31m'; GREEN='\033[0;32m'; green='\033[0;32m'; red='\033[0;31m'; BLUE='\033[0;34m'; CYAN='\033[0;36m'; LIGHT='\033[0;37m'; KN='\033[1;33m'; ORANGE='\033[0;33m'; PINK='\033[0;35m'
 clear
-bar() {
-  p=${1%.*}; [ -z "$p" ] && p=0
-  total=18; fill=$((p*total/100)); b=""
-  for ((i=0;i<fill;i++)); do b+="━"; done
-  b+="\033[1;33m●\033[0m"
-  for ((i=fill+1;i<total;i++)); do b+="━"; done
-  echo -e "$b"
-}
-mapfile -t SVCS < <(systemctl is-active ssh stunnel5 ws-stunnel nginx dropbear xray haproxy 2>/dev/null)
+bar() { p=${1%.*}; [ -z "$p" ] && p=0; total=18; fill=$((p*total/100)); b=""; for ((i=0;i<fill;i++)); do b+="━"; done; b+="\033[1;33m●\033[0m"; for ((i=fill+1;i<total;i++)); do b+="━"; done; echo -e "$b"; }
+mapfile -t SVCS < <(systemctl is-active ssh stunnel4 ws-stunnel nginx dropbear xray haproxy 2>/dev/null)
 mk() { if [ "$1" = "active" ]; then echo -e "${green}ON${NC} "; else echo -e "${red}OFF${NC}"; fi; }
 ressh=$(mk "${SVCS[0]}"); resst=$(mk "${SVCS[1]}"); ressshws=$(mk "${SVCS[2]}")
 resngx=$(mk "${SVCS[3]}"); resdbr=$(mk "${SVCS[4]}"); resv2r=$(mk "${SVCS[5]}"); reshpx=$(mk "${SVCS[6]}")
-# ===== UDGPW REAL - BADVPN VIA SCREEN 7100,7200,7300, DUDU SYSTEMCTL =====
 UDGPW_COUNT=$(ps aux | grep -c "[b]advpn-udpgw")
 if [ "$UDGPW_COUNT" -ge 3 ]; then resudpgw="${green}ON${NC} "; else resudpgw="${red}OFF${NC}"; fi
 GOOD_COUNT=0
-for v in "$ressh" "$resngx" "$resv2r" "$resst" "$resdbr" "$reshpx" "$ressshws" "$resudpgw"; do
-  case "$v" in *ON*) GOOD_COUNT=$((GOOD_COUNT+1)) ;; esac
-done
+for v in "$ressh" "$resngx" "$resv2r" "$resst" "$resdbr" "$reshpx" "$ressshws" "$resudpgw"; do case "$v" in *ON*) GOOD_COUNT=$((GOOD_COUNT+1)) ;; esac; done
 if [ "$GOOD_COUNT" -eq 8 ]; then GOOD="${green}ON${NC} "; else GOOD="${red}OFF${NC}"; fi
-ISP_CACHE="/tmp/.isp_cache"
-ISP=""
-if [[ -s "$ISP_CACHE" ]] && [[ "$(cat $ISP_CACHE)" != "-" ]] && [[ $(($(date +%s) - $(stat -c %Y "$ISP_CACHE" 2>/dev/null || echo 0))) -lt 86400 ]]; then
-    ISP=$(cat "$ISP_CACHE")
-else
-    ISP=$(curl -4 -s --max-time 2 "http://ip-api.com/json/?fields=isp" | grep -o '"isp":"[^"]*"' | cut -d'"' -f4)
-    if [[ -n "$ISP" ]]; then echo "$ISP" > "$ISP_CACHE" 2>/dev/null; else ISP="-"; fi
-fi
+ISP_CACHE="/tmp/.isp_cache"; ISP=""
+if [[ -s "$ISP_CACHE" ]] && [[ "$(cat $ISP_CACHE)" != "-" ]] && [[ $(($(date +%s) - $(stat -c %Y "$ISP_CACHE" 2>/dev/null || echo 0))) -lt 86400 ]]; then ISP=$(cat "$ISP_CACHE"); else ISP=$(curl -4 -s --max-time 2 "http://ip-api.com/json/?fields=isp" | grep -o '"isp":"[^"]*"' | cut -d'"' -f4); if [[ -n "$ISP" ]]; then echo "$ISP" > "$ISP_CACHE" 2>/dev/null; else ISP="-"; fi; fi
 read tram uram RAM_PERSEN <<< $(free -m | awk 'NR==2{printf "%s %s %.0f", $2, $3, $3*100/$2}')
-CORE=$(grep -c '^processor' /proc/cpuinfo)
-LOAD1=$(awk '{print $1}' /proc/loadavg)
+CORE=$(grep -c '^processor' /proc/cpuinfo); LOAD1=$(awk '{print $1}' /proc/loadavg)
 CPU_PERSEN=$(awk -v l="$LOAD1" -v c="$CORE" 'BEGIN{p=l*100/c; if(p>100)p=100; printf "%.0f", p}')
 MODEL=$(grep -w PRETTY_NAME /etc/os-release | head -n1 | cut -d= -f2 | tr -d '"')
 read DISK_PERSEN DISK_USED DISK_TOTAL <<< $(df -h / | awk 'NR==2{gsub("%","",$5); print $5, $3, $2}')
 if [[ -s /root/ip ]]; then IPVPS=$(cat /root/ip); else IPVPS=$(hostname -I | awk '{print $1}'); fi
-# ===== BANDWIDTH - FIX: ANGKA TOK, TANPA SPASI, TANPA "GiB" NENG VARIABLE =====
-IFACE=$(ip route | grep default | awk '{print $5}' | head -1)
-[ -z "$IFACE" ] && IFACE="eth0"
+IFACE=$(ip route | grep default | awk '{print $5}' | head -1); [ -z "$IFACE" ] && IFACE="eth0"
 VJSON=$(vnstat --json -i "$IFACE" 2>/dev/null)
 read BW_M_RX BW_M_TX BW_M_TOT BW_D_RX BW_D_TX BW_D_TOT <<< $(echo "$VJSON" | python3 -c "
 import sys,json
 try:
- d=json.load(sys.stdin); it=d['interfaces'][0]['traffic']
- m=it['month'][-1]; dy=it['day'][-1]
+ d=json.load(sys.stdin); it=d['interfaces'][0]['traffic']; m=it['month'][-1]; dy=it['day'][-1]
  f=lambda b: f'{b/1073741824:.2f}'
  print(f(m['rx']), f(m['tx']), f(m['rx']+m['tx']), f(dy['rx']), f(dy['tx']), f(dy['rx']+dy['tx']))
 except: print('0 0 0 0 0 0')
@@ -78,9 +45,47 @@ except: print('0 0 0 0 0 0')
 get_bytes(){ awk -v i="$IFACE:" '$1==i{print $2+$10}' /proc/net/dev; }
 B1=$(get_bytes); sleep 0.5; B2=$(get_bytes)
 BW_TRAFF=$(awk -v d=$((B2-B1)) 'BEGIN{printf "%.2f Mbit/s", d*8/0.5/1000000}')
-[ -z "$BW_M_TOT" ] && BW_M_TOT="0"
-[ -z "$BW_D_TOT" ] && BW_D_TOT="0"
-[ -z "$BW_TRAFF" ] && BW_TRAFF="0 Mbit/s"
+[ -z "$BW_M_TOT" ] && BW_M_TOT="0"; [ -z "$BW_D_TOT" ] && BW_D_TOT="0"; [ -z "$BW_TRAFF" ] && BW_TRAFF="0 Mbit/s"
+TOTAL_USER=$((ssh1 + VMESS_C + VLESS_C + TROJAN_C))
+# ===== ONLINE - COPAS PLEK SOKO PROGRAM BIRU (RUNNING + BABI) =====
+count_online(){
+  local tmp=$(mktemp)
+  local LOG=""
+  [ -e "/var/log/auth.log" ] && LOG="/var/log/auth.log"
+  [ -e "/var/log/secure" ] && LOG="/var/log/secure"
+  if [ -n "$LOG" ] && [ -f "$LOG" ]; then
+    grep -i dropbear "$LOG" 2>/dev/null | grep -i "Password auth succeeded" > /tmp/login-db.txt
+    for PID in $(ps aux 2>/dev/null | grep -i dropbear | grep -v grep | awk '{print $2}'); do
+      grep "dropbear\[$PID\]" /tmp/login-db.txt 2>/dev/null | awk -F"for " '{print $2}' | awk '{print $1}' >> "$tmp"
+    done
+    grep -i sshd "$LOG" 2>/dev/null | grep -i "Accepted password for" > /tmp/login-db.txt
+    for PID in $(ps aux 2>/dev/null | grep "\[priv\]" | grep -v grep | awk '{print $2}'); do
+      grep "sshd\[$PID\]" /tmp/login-db.txt 2>/dev/null | awk -F"for " '{print $2}' | awk '{print $1}' >> "$tmp"
+    done
+  fi
+  for f in /etc/openvpn/server/openvpn-tcp.log /etc/openvpn/server/openvpn-udp.log; do
+    [ -f "$f" ] && grep -w "^CLIENT_LIST" "$f" 2>/dev/null | cut -d ',' -f 2 >> "$tmp"
+  done
+  local XLOG="/var/log/xray/access.log"
+  if [ -f "$XLOG" ]; then
+    local NOW=$(date +%s)
+    tail -n 30000 "$XLOG" 2>/dev/null | awk -v now=$NOW '
+    {
+      akun=""
+      for(i=1;i<=NF;i++) if($i=="email:") akun=$(i+1)
+      if(akun=="") next
+      split($1,a,"/"); split($2,b,":"); split(b[3],c,".")
+      ep=mktime(a[1]" "a[2]" "a[3]" "b[1]" "b[2]" "c[1])
+      if(ep > last[akun]) last[akun]=ep
+    }
+    END{ for(k in last) if(now-last[k]<=15 && now-last[k]>=-5) print k }
+    ' >> "$tmp"
+  fi
+  grep -v "^$" "$tmp" 2>/dev/null | sort -u | wc -l
+  rm -f "$tmp" /tmp/login-db.txt
+}
+ONLINE_N=$(count_online)
+[ -z "$ONLINE_N" ] && ONLINE_N=0
 clear
 echo -e ""
 echo -e "\E[44;1;39m ꧁࿇ SCRIPT SEDERHANA PENUH CINTA ࿇꧂ \E[0m"
@@ -102,12 +107,15 @@ echo -e "${BICyan} │                    ${NC}SSH     ${ICyan}: ${ORANGE}$ssh1 
 echo -e "${BICyan} │                    ${NC}VMESS   ${ICyan}: ${ORANGE}$VMESS_C ${NC} "
 echo -e "${BICyan} │                    ${NC}VLESS   ${ICyan}: ${ORANGE}$VLESS_C ${NC} "
 echo -e "${BICyan} │                    ${NC}TROJAN  ${ICyan}: ${ORANGE}$TROJAN_C ${NC} "
+echo -e "${BICyan} │─────────────────────────────────────────────────────${NC}"
+echo -e "${BICyan} │                    ${NC}TOTAL USER  ${ICyan}: ${GREEN}$TOTAL_USER ${NC} "
+echo -e "${BICyan} │                    ${NC}USER ONLINE ${ICyan}: ${GREEN}$ONLINE_N ${NC} "
 echo -e " ${BICyan}╰═════════════════════════════════════════════════════╯${NC}"
 echo -e "${BICyan} ┌─────────────────────────────────────────────────────┐${NC}"
 echo -e "${BICyan} │                   ${NC}📢 SERVICE STATUS ${BICyan}                 │${NC}"
 echo -e "${BICyan} │                                                     │${NC}"
 echo -e "${BICyan} │ ${NC} SSH       ${ORANGE}: $ressh ${NC} NGINX     ${ORANGE}: $resngx ${NC} XRAY      ${ORANGE}: $resv2r ${NC}"
-echo -e "${BICyan} │ ${NC} STUNNEL5  ${ORANGE}: $resst ${NC} DROPBEAR  ${ORANGE}: $resdbr ${NC} HAPROXY   ${ORANGE}: $reshpx ${NC}"
+echo -e "${BICyan} │ ${NC} STUNNEL4  ${ORANGE}: $resst ${NC} DROPBEAR  ${ORANGE}: $resdbr ${NC} HAPROXY   ${ORANGE}: $reshpx ${NC}"
 echo -e "${BICyan} │ ${NC} WS-STUNEL ${ORANGE}: $ressshws ${NC} UDGPW     ${ORANGE}: $resudpgw ${NC} GOOD      ${ORANGE}: $GOOD ${NC}"
 echo -e " ${BICyan}└─────────────────────────────────────────────────────┘${NC}"
 echo -e "${BICyan} ┌─────────────────────────────────────────────────────┐${NC}"
