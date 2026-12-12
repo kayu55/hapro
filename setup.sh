@@ -36,13 +36,94 @@ export RECEIVE="[${YELLOW} RECEIVE ${NC}]"
 export BOLD="\e[1m"
 export WARNING="${RED}\e[5m"
 export UNDERLINE="\e[4m"
+
+# ============================================================
+# TAMBAHAN BEN WORK ALL OS - TARUH DISINI, OJO PINDAH
+# Semua 'apt / apt-get / dpkg' lawas diterjemahkan otomatis
+# ============================================================
+. /etc/os-release 2>/dev/null
+export OS_ID="${ID:-ubuntu}"
+if command -v apt-get >/dev/null 2>&1; then export PM="apt"
+elif command -v dnf >/dev/null 2>&1; then export PM="dnf"
+elif command -v yum >/dev/null 2>&1; then export PM="yum"
+elif command -v apk >/dev/null 2>&1; then export PM="apk"
+elif command -v pacman >/dev/null 2>&1; then export PM="pacman"
+elif command -v zypper >/dev/null 2>&1; then export PM="zypper"
+else export PM="apt"; fi
+pkg_translate() {
+  local p="$1"
+  if [ "$PM" = "apt" ]; then echo "$p"; return; fi
+  case "$p" in
+    cron) if [ "$PM" = "dnf" ] || [ "$PM" = "yum" ] || [ "$PM" = "pacman" ]; then echo "cronie"; else echo "dcron"; fi ;;
+    dnsutils) if [ "$PM" = "dnf" ] || [ "$PM" = "yum" ] || [ "$PM" = "zypper" ]; then echo "bind-utils"; else echo "bind-tools"; fi ;;
+    netcat) if [ "$PM" = "dnf" ] || [ "$PM" = "yum" ]; then echo "nmap-ncat"; else echo "$p"; fi ;;
+    iptables-persistent|netfilter-persistent) if [ "$PM" = "dnf" ] || [ "$PM" = "yum" ]; then echo "iptables-services"; else echo "iptables"; fi ;;
+    python2) echo "python3" ;;
+    libreadline-dev|zlib1g-dev|libssl-dev|libxml-parser-perl|libsqlite3-dev) echo "" ;;
+    apt-transport-https|software-properties-common) if [ "$PM" = "dnf" ] || [ "$PM" = "yum" ]; then echo "dnf-plugins-core"; else echo ""; fi ;;
+    nginx\*) echo "nginx" ;;
+    dropbear\*) echo "dropbear" ;;
+    stunnel4\*) echo "stunnel" ;;
+    apache2\*) echo "httpd" ;;
+    ufw\*) echo "" ;;
+    firewalld\*) echo "firewalld" ;;
+    exim4\*) echo "" ;;
+    nginx-common\*|nginx-full\*) echo "" ;;
+    haproxy=*) echo "haproxy" ;;
+    *=*) echo "${p%%=*}" ;;
+    *) echo "$p" ;;
+  esac
+}
+apt() {
+  if [ "$PM" = "apt" ]; then command apt "$@"; return; fi
+  local mode="install"
+  case "$1" in remove) mode="remove";; update) mode="update";; upgrade|dist-upgrade) mode="update";; autoremove|autoclean|clean) return 0;; esac
+  local args=()
+  for a in "$@"; do
+    case "$a" in install|update|upgrade|dist-upgrade|autoremove|autoclean|clean|remove|--purge|-y|-q|--reinstall|--fix-missing|update*|--no-install-recommends) ;; *) args+=("$(pkg_translate "$a")");; esac
+  done
+  local clean=()
+  for a in "${args[@]}"; do [ -n "$a" ] && clean+=("$a"); done
+  [ ${#clean[@]} -eq 0 ] && return 0
+  case "$PM" in
+    dnf) if [ "$mode" = "remove" ]; then dnf remove -y "${clean[@]}"; elif [ "$mode" = "update" ]; then dnf makecache -y; else dnf install -y "${clean[@]}"; fi ;;
+    yum) if [ "$mode" = "remove" ]; then yum remove -y "${clean[@]}"; elif [ "$mode" = "update" ]; then yum makecache -y; else yum install -y "${clean[@]}"; fi ;;
+    apk) if [ "$mode" = "remove" ]; then apk del "${clean[@]}"; elif [ "$mode" = "update" ]; then apk update; else apk add "${clean[@]}"; fi ;;
+    pacman) if [ "$mode" = "remove" ]; then pacman -R --noconfirm "${clean[@]}"; elif [ "$mode" = "update" ]; then pacman -Sy --noconfirm; else pacman -S --noconfirm --needed "${clean[@]}"; fi ;;
+    zypper) if [ "$mode" = "remove" ]; then zypper remove -y "${clean[@]}"; elif [ "$mode" = "update" ]; then zypper refresh -y; else zypper install -y "${clean[@]}"; fi ;;
+  esac
+  return 0
+}
+apt-get() {
+  if [ "$PM" = "apt" ]; then command apt-get "$@"; return; fi
+  apt "$@"; return 0
+}
+dpkg() { [ "$PM" = "apt" ] && command dpkg "$@" || return 0; }
+debconf-set-selections() { [ "$PM" = "apt" ] && command debconf-set-selections "$@" || return 0; }
+add-apt-repository() { [ "$PM" = "apt" ] && command add-apt-repository "$@" || return 0; }
+dpkg-reconfigure() { [ "$PM" = "apt" ] && command dpkg-reconfigure "$@" || return 0; }
+if ! command -v systemctl >/dev/null 2>&1; then systemctl() { return 0; }; fi
+command -v gem >/dev/null 2>&1 || gem() { return 0; }
+# Kalau service namanya beda di RHEL/Alpine, samakan
+if [ "$PM" = "dnf" ] || [ "$PM" = "yum" ]; then
+  service() {
+    local svc="$2"
+    [ "$svc" = "cron" ] && svc="crond"
+    [ "$svc" = "ssh" ] && svc="sshd"
+    command service "$1" "$svc" 2>/dev/null || systemctl "$1" "$svc" 2>/dev/null || return 0
+  }
+fi
+# ============================================================
+# SELESAI TAMBAHAN - DARI SINI KE BAWAH SCRIPT LAWAS APA ADANYA
+# ============================================================
+
 clear
 clear
 if [ "${EUID}" -ne 0 ]; then
 echo "You need to run this script as root"
 exit 1
 fi
-if [ "$(systemd-detect-virt)" == "openvz" ]; then
+if [ "$(systemd-detect-virt 2>/dev/null)" == "openvz" ]; then
 echo "OpenVZ is not supported"
 exit 1
 fi
@@ -58,7 +139,6 @@ sleep 2
 echo -e "[ ${green}INFO${NC} ] Preparing the install file"
 apt install git curl -y >/dev/null 2>&1
 echo -e "[ ${green}INFO${NC} ] installation file is ready"
-
 sleep 3
 if [[ -r /etc/xray/domain ]]; then
 clear
@@ -114,7 +194,7 @@ echo -e "dan Jika Ingin menggunakan Domain Otomatis, Ketik ${GREEN}2${NC}"
 echo -e "${YELLOW}-----------------------------------------------------${NC}"
 echo ""
 read -p "$( echo -e "${GREEN}Input Your Choose ? ${NC}(${YELLOW}1/2${NC})${NC} " )" choose_domain
-if [[ $choose_domain == "2" ]]; then # // Using Automatic Domain
+if [[ $choose_domain == "2" ]]; then
 mkdir -p /usr/bin
 rm -fr /usr/local/bin/xray
 rm -fr /usr/local/bin/stunnel
@@ -137,8 +217,8 @@ echo ""
 read -rp "Input Domain Name. Example ( babi ): " -e sub
 DOMAIN=blitar-nbc-group.biz.id
 SUB_DOMAIN=${sub}.blitar-nbc-group.biz.id
-CF_ID=Afitamebel@gmail.com
-CF_KEY=c7892fc1afa8bb535a286b67deba8be60ecd8
+CF_ID=ISI_EMAIL_CLOUDFLARE_MU_DISINI
+CF_KEY=ISI_API_KEY_CLOUDFLARE_MU_DISINI
 set -euo pipefail
 IP=$(curl -sS ifconfig.me);
 echo "Updating DNS for ${SUB_DOMAIN}..."
@@ -162,14 +242,12 @@ RESULT=$(curl -sLX PUT "https://api.cloudflare.com/client/v4/zones/${ZONE}/dns_r
 -H "X-Auth-Key: ${CF_KEY}" \
 -H "Content-Type: application/json" \
 --data '{"type":"A","name":"'${SUB_DOMAIN}'","content":"'${IP}'","ttl":120,"proxied":false}')
-
 echo "$SUB_DOMAIN" > /root/domain
 echo "$SUB_DOMAIN" > /root/scdomain
 echo "$SUB_DOMAIN" > /etc/xray/domain
 echo "$SUB_DOMAIN" > /etc/v2ray/domain
 echo "$SUB_DOMAIN" > /etc/xray/scdomain
 echo "IP=$SUB_DOMAIN" > /var/scrz-prem/ipvps.conf
-
 sleep 1
 yellow "Domain added.."
 sleep 3
@@ -275,7 +353,6 @@ wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxyV4.sh -O /usr
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
 sleep 1
-
 echo -e "${GREEN}Install File ..${NC}"
 echo -e "${GREEN}Download Data Menu${NC}"
 wget -q -O /usr/bin/trialssh "https://raw.githubusercontent.com/kayu55/aku/main/trialssh.sh"
@@ -289,7 +366,6 @@ wget -q -O /usr/bin/tendang "https://raw.githubusercontent.com/kayu55/aku/main/o
 wget -q -O /usr/bin/clearlog "https://raw.githubusercontent.com/kayu55/aku/main/options/clearlog.sh"
 wget -q -O /usr/bin/running "https://raw.githubusercontent.com/kayu55/aku/main/options/running.sh"
 wget -q -O /usr/bin/speedtest "https://raw.githubusercontent.com/kayu55/aku/main/tools/speedtest_cli.py"
-#wget -q -O /usr/bin/cek-bandwidth "https://raw.githubusercontent.com/kayu55/aku/main/options/cek-bandwidth.sh"
 wget -q -O /usr/bin/menu-backup "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-backup.sh"
 wget -q -O /usr/bin/xp "https://raw.githubusercontent.com/kayu55/aku/main/xp.sh"
 wget -q -O /usr/bin/addhost "https://raw.githubusercontent.com/kayu55/aku/main/menu/addhost.sh"
@@ -306,7 +382,6 @@ wget -q https://raw.githubusercontent.com/kayu55/hapro/main/backup.sh -O /usr/bi
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/bin/restore && sed -i 's/\r$//' /usr/bin/restore
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekvps.sh -O /usr/bin/cekvps && sed -i 's/\r$//' /usr/bin/cekvps
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/babi.sh -O /usr/bin/babi && sed -i 's/\r$//' /usr/bin/babi
-
 chmod +x /usr/bin/create_vmess
 chmod +x /usr/bin/create_vless
 chmod +x /usr/bin/create_trojan
@@ -322,7 +397,6 @@ chmod +x /usr/bin/tendang
 chmod +x /usr/bin/clearlog
 chmod +x /usr/bin/running
 chmod +x /usr/bin/speedtest
-#chmod +x /usr/bin/cek-bandwidth
 chmod +x /usr/bin/menu-backup
 chmod +x /usr/bin/xp
 chmod +x /usr/bin/addhost
@@ -334,7 +408,6 @@ chmod +x /usr/bin/restore
 chmod +x /usr/bin/cekvps
 chmod +x /usr/bin/babi
 chmod +x /usr/bin/autokill
-
 cat > /etc/cron.d/cl_otm <<-END
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
@@ -386,16 +459,11 @@ fi
 if [ ! -f "/etc/log-create-user.log" ]; then
 echo "Log All Account " > /etc/log-create-user.log
 fi
-
 curl -sS ifconfig.me > /etc/myipvps
-
-#install gotop
 gotop_latest="$(curl -s https://api.github.com/repos/xxxserxxx/gotop/releases | grep tag_name | sed -E 's/.*"v(.*)".*/\1/' | head -n 1)"
     gotop_link="https://github.com/xxxserxxx/gotop/releases/download/v$gotop_latest/gotop_v"$gotop_latest"_linux_amd64.deb"
     curl -sL "$gotop_link" -o /tmp/gotop.deb
     dpkg -i /tmp/gotop.deb >/dev/null 2>&1
-
-
 clear
 echo  ""
 echo  "Sukses Sayank..!!"
@@ -417,7 +485,7 @@ echo  "   - XRAY  Vless TLS         : 443" | tee -a log-install.txt
 echo  "   - XRAY  Vless None TLS    : 80" | tee -a log-install.txt
 echo  "   - Trojan GRPC             : 443" | tee -a log-install.txt
 echo  "   - Trojan WS               : 443" | tee -a log-install.txt
-echo  ""  | tee -a log-install.txt
+echo ""  | tee -a log-install.txt
 echo  "   >>> Server Information & Other Features"  | tee -a log-install.txt
 echo  "   - Timezone                : Asia/Jakarta (GMT +7)"  | tee -a log-install.txt
 echo  "   - Fail2Ban                : [ON]"  | tee -a log-install.txt
