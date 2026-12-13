@@ -124,3 +124,70 @@ systemctl restart systemd-journald
 ````
 passwd root; sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/g; s/#PermitRootLogin.*/PermitRootLogin yes/; s/PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/60-cloudimg-settings.conf; echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config.d/60-cloudimg-settings.conf; echo "PermitRootLogin yes" >> /etc/ssh/sshd_config.d/60-cloudimg-settings.conf; systemctl restart ssh; sshd -T | grep -i -E "permitroot|passwordauth"
 ````
+### fix python3
+````
+systemctl reset-failed ws-stunnel
+cat > /usr/local/bin/ws-stunnel <<'PYEOF'
+#!/usr/bin/env python3
+import socket, threading, select
+LISTEN = ('127.0.0.1', 700)
+TARGET = ('127.0.0.1', 109)
+def forward(a, b, first=b""):
+    try:
+        if first:
+            b.sendall(first)
+        while True:
+            r, _, _ = select.select([a, b], [], [], 60)
+            if not r: break
+            for s in r:
+                try: d = s.recv(16384)
+                except: d = b""
+                if not d: return
+                if s is a: b.sendall(d)
+                else: a.sendall(d)
+    except: pass
+    finally:
+        try: a.close()
+        except: pass
+        try: b.close()
+        except: pass
+def handle(client):
+    try:
+        client.settimeout(5)
+        data = b""
+        while b"\r\n\r\n" not in data:
+            chunk = client.recv(4096)
+            if not chunk: client.close(); return
+            data += chunk
+            if len(data) > 8192: break
+            if data.startswith(b"SSH-"): break
+        if data.startswith(b"SSH-"):
+            target = socket.create_connection(TARGET, timeout=5)
+            client.settimeout(None); target.settimeout(None)
+            forward(client, target, first=data)
+            return
+        idx = data.find(b"\r\n\r\n")
+        leftover = b""
+        if idx != -1:
+            leftover = data[idx+4:]
+        client.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+        target = socket.create_connection(TARGET, timeout=5)
+        client.settimeout(None); target.settimeout(None)
+        forward(client, target, first=leftover)
+    except:
+        try: client.close()
+        except: pass
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(LISTEN); s.listen(100)
+print("ws-stunnel FIX leftover 700 -> 109", flush=True)
+while True:
+    c, _ = s.accept()
+    threading.Thread(target=handle, args=(c,), daemon=True).start()
+PYEOF
+chmod +x /usr/local/bin/ws-stunnel
+head -n 1 /usr/local/bin/ws-stunnel
+systemctl daemon-reload
+systemctl restart ws-stunnel
+systemctl status ws-stunnel --no-pager | head -n 5
+````
