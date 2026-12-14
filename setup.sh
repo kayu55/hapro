@@ -349,7 +349,7 @@ chmod +x /usr/bin/menu-vless
 chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxyV4.sh -O /usr/bin/haproxyV4.sh && sed -i 's/\r$//' /usr/bin/haproxyV4.sh && chmod +x /usr/bin/haproxyV4.sh && haproxyV4.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxyV5.sh -O /usr/bin/haproxyV5.sh && sed -i 's/\r$//' /usr/bin/haproxyV5.sh && chmod +x /usr/bin/haproxyV5.sh && haproxyV5.sh
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
 sleep 1
@@ -509,7 +509,7 @@ echo  ""
 echo  "" | tee -a log-install.txt
 rm -fr /root/vnstat.sh
 rm -fr /root/ssh-vpn.sh
-rm -fr /root/haproxyV4.sh
+rm -fr /root/haproxyV5.sh
 rm -fr /root/setup.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
