@@ -1,3 +1,4 @@
+cat > /usr/bin/upray <<'UPRAY_EOF'
 #!/bin/bash
 NC='\033[0;37m'
 green='\033[0;32m'
@@ -199,7 +200,7 @@ WantedBy=multi-user.target
 SVC_EOF
 systemctl daemon-reload
 systemctl enable ws-stunnel
-# ===== HAPROXY - FIX BUG SNI + SSH TCP BYPASS + VLESS 8080 / TROJAN 8880 BEBAS =====
+# ===== HAPROXY - FIX BUG SNI + SSH TCP BYPASS + VLESS 8080 / TROJAN 8880 BEBAS + FIX 443 DIRECT -> NGINX-BEBAS =====
 cat > /etc/haproxy/haproxy.cfg <<HAPROXY_EOF
 global
   stats socket /run/haproxy/admin.sock mode 660 level admin expose-fd listeners
@@ -317,9 +318,9 @@ frontend ssl
   acl sni-ws req_ssl_sni -i ws.$domain
   use_backend ssh-ws-tcp if this_payload
   use_backend recir_bug_sni if { req.ssl_sni -m end .zoom.us }
-  use_backend xray-main if sni-utama
-  use_backend xray-main if sni-cdn
-  use_backend xray-main if sni-ws
+  use_backend recir_bug_sni if sni-utama
+  use_backend recir_bug_sni if sni-cdn
+  use_backend recir_bug_sni if sni-ws
   default_backend recir_bug_sni
 frontend grpc-in
   bind *:2087 ssl crt /etc/haproxy/xray.pem alpn h2,http/1.1
@@ -911,3 +912,6 @@ curl -s -i -m 3 http://127.0.0.1:80/ngawur -H "Connection: Upgrade" -H "Upgrade:
 echo "=== TES BUG SNI - TLS SNI bug.com ==="
 echo | timeout 3 openssl s_client -connect 127.0.0.1:443 -servername bug.com -quiet 2>/dev/null | head -n 1
 echo "WES - BUG SNI + SSH WS + VRAY MULTIPATH BEBAS"
+UPRAY_EOF
+chmod +x /usr/bin/upray
+bash -n /usr/bin/upray && echo "SYNTAX OK - FIX 443 DIRECT -> NGINX-BEBAS"
