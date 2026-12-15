@@ -1,4 +1,3 @@
-cat > /usr/bin/upray <<'UPRAY_EOF'
 #!/bin/bash
 NC='\033[0;37m'
 green='\033[0;32m'
@@ -912,6 +911,3 @@ curl -s -i -m 3 http://127.0.0.1:80/ngawur -H "Connection: Upgrade" -H "Upgrade:
 echo "=== TES BUG SNI - TLS SNI bug.com ==="
 echo | timeout 3 openssl s_client -connect 127.0.0.1:443 -servername bug.com -quiet 2>/dev/null | head -n 1
 echo "WES - BUG SNI + SSH WS + VRAY MULTIPATH BEBAS"
-UPRAY_EOF
-chmod +x /usr/bin/upray
-bash -n /usr/bin/upray && echo "SYNTAX OK - FIX 443 DIRECT -> NGINX-BEBAS"

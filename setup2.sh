@@ -198,7 +198,7 @@ if [[ $choose_domain == "2" ]]; then
 mkdir -p /usr/bin
 rm -fr /usr/local/bin/xray
 rm -fr /usr/local/bin/stunnel
-rm -fr /usr/local/bin/stunnel5
+rm -fr /usr/local/bin/stunnel4
 rm -fr /etc/nginx
 rm -fr /var/lib/scrz-prem/
 rm -fr /usr/bin/xray
@@ -289,7 +289,7 @@ fi
 mkdir -p /usr/bin
 rm -fr /usr/local/bin/xray
 rm -fr /usr/local/bin/stunnel
-rm -fr /usr/local/bin/stunnel5
+rm -fr /usr/local/bin/stunnel4
 rm -fr /etc/nginx
 rm -fr /var/lib/scrz-prem/
 rm -fr /usr/bin/xray
@@ -336,7 +336,7 @@ sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/ssh-vpn2.sh -O /usr/bin/ssh-vpn2 && sed -i 's/\r$//' /usr/bin/ssh-vpn2 && chmod +x /usr/bin/ssh-vpn2 && ssh-vpn2
 sleep 1
 echo -e "┌─────────────────────────────────────────┐"
-echo -e " \E[42;1;37m           >>> Install haproxy <<<           \E[0m$NC"
+echo -e " \E[42;1;37m           >>> Install haproxy <<<      \E[0m$NC"
 echo -e "└─────────────────────────────────────────┘"
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/menu.sh -O /usr/bin/menu && sed -i 's/\r$//' /usr/bin/menu
@@ -475,7 +475,7 @@ echo  "   >>> Service & Port"  | tee -a log-install.txt
 echo  "   - OpenSSH                 : 22, 2253"  | tee -a log-install.txt
 echo  "   - SSH Websocket           : 80" | tee -a log-install.txt
 echo  "   - SSH SSL Websocket       : 443" | tee -a log-install.txt
-echo  "   - Stunnel5                : 444, 445, 447, 777" | tee -a log-install.txt
+echo  "   - Stunnel4                : 443, 444, 445, 447, 777" | tee -a log-install.txt
 echo  "   - Dropbear                : 109, 143" | tee -a log-install.txt
 echo  "   - Badvpn                  : 7100-7300" | tee -a log-install.txt
 echo  "   - Nginx                   : 81" | tee -a log-install.txt
@@ -493,7 +493,6 @@ echo  "   - Dflate                  : [ON]"  | tee -a log-install.txt
 echo  "   - IPtables                : [ON]"  | tee -a log-install.txt
 echo  "   - Auto-Reboot             : [ON]"  | tee -a log-install.txt
 echo  "   - Autoreboot              : 05.00 GMT +7" | tee -a log-install.txt
-echo  "   - AutoBackup              : 01.00 GMT +7" | tee -a log-install.txt
 echo  "   - AutoKill Multi Login User" | tee -a log-install.txt
 echo  "   - Auto Delete Expired Account" | tee -a log-install.txt
 echo  "   - Fully automatic script" | tee -a log-install.txt
@@ -504,7 +503,7 @@ echo ""
 echo "===============-[ Script By Arya Blitar ]-==============="
 echo ""
 echo  "------------------------------------------------------------"
-echo -e "Wa Me +6281931615811"
+echo -e "Wa Me +6281450330727"
 echo  ""
 echo  "" | tee -a log-install.txt
 rm -fr /root/vnstat.sh
