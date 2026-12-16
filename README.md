@@ -144,3 +144,9 @@ chmod +x /usr/bin/trialvmess
 chmod +x /usr/bin/trialvless
 chmod +x /usr/bin/trialtrojan
 ````
+
+## hapus sisa drop
+````
+rm -rf /root/dropbear-2019.78 /root/dropbear-2019.78.tar.bz2
+df -h
+````
