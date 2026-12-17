@@ -376,8 +376,7 @@ wget -q -O /usr/bin/create_vless "https://raw.githubusercontent.com/kayu55/aku/m
 wget -q -O /usr/bin/create_trojan "https://raw.githubusercontent.com/kayu55/aku/main/create_trojan.sh"
 wget -q -O /usr/bin/create_ssh "https://raw.githubusercontent.com/kayu55/aku/main/create_ssh.sh"
 wget -q -O /usr/bin/autodel "https://raw.githubusercontent.com/kayu55/aku/main/autodel.sh"
-wget -q -O /usr/bin/autokill "https://raw.githubusercontent.com/kayu55/aku/main/autokill.sh"
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/autokill.sh -O /usr/bin/autokill && sed -i 's/\r$//' /usr/bin/autokill
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/backup.sh -O /usr/bin/backup && sed -i 's/\r$//' /usr/bin/backup
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/bin/restore && sed -i 's/\r$//' /usr/bin/restore
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekvps.sh -O /usr/bin/cekvps && sed -i 's/\r$//' /usr/bin/cekvps
