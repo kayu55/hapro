@@ -159,3 +159,18 @@ systemctl disable unattended-upgrades
 apt purge snapd -y
 apt autoremove -y
 ````
+### fix val
+````
+kill 1306
+rm -f /var/lib/dpkg/lock-frontend
+rm -f /var/lib/apt/lists/lock
+rm -f /var/cache/apt/archives/lock
+dpkg --configure -a
+apt update && apt upgrade -y
+````
+
+````
+kill 8992
+dpkg --configure -a
+apt update && apt upgrade -y
+````
