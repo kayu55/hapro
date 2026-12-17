@@ -150,3 +150,12 @@ chmod +x /usr/bin/trialtrojan
 rm -rf /root/dropbear-2019.78 /root/dropbear-2019.78.tar.bz2
 df -h
 ````
+## delete snap
+````
+systemctl stop snapd
+systemctl disable snapd
+systemctl stop unattended-upgrades
+systemctl disable unattended-upgrades
+apt purge snapd -y
+apt autoremove -y
+````
