@@ -303,7 +303,7 @@ echo -e "┌──────────────────────�
 echo -e " \E[42;1;37m           >>> Install Tools <<<          \E[0m$NC"
 echo -e "└─────────────────────────────────────────┘"
 sleep 1
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/vnstat.sh && chmod +x vnstat.sh && ./vnstat.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/vnstat.sh -O /usr/bin/vnstat.sh && sed -i 's/\r$//' /usr/bin/vnstat.sh && chmod +x /usr/bin/vnstat.sh && vnstat.sh
 echo -e "┌─────────────────────────────────────────┐"
 echo -e " \E[42;1;37m          >>> Install SSH / WS <<<        \E[0m$NC"
 echo -e "└─────────────────────────────────────────┘"
@@ -483,7 +483,7 @@ echo  ""
 echo  "" | tee -a log-install.txt
 rm -fr /root/vnstat.sh
 rm -fr /root/ssh-vpn3.sh
-rm -fr /root/haproxy-os24.sh
+rm -fr /root/hapros24.sh
 rm -fr /root/setup3.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
