@@ -5,6 +5,10 @@ apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.con
 ```
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup2.sh && chmod +x setup2.sh && ./setup2.sh
 ````
+### instal os 24
+````
+apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup3.sh && chmod +x setup3.sh && ./setup3.sh
+````
 ## fix bug sni vray gak konek
 ````
 cat > /usr/bin/fix-sni << 'EOF'
