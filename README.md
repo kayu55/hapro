@@ -191,3 +191,7 @@ echo "net.ipv4.ip_forward = 1" >> /etc/sysctl.conf
 sysctl -p
 sysctl net.ipv4.tcp_keepalive_time
 ````
+### drop 2019
+````
+wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x drop.sh && ./drop.sh
+````
