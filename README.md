@@ -174,3 +174,20 @@ kill 8992
 dpkg --configure -a
 apt update && apt upgrade -y
 ````
+## fix 60 reset ping
+````
+# Hapus keepalive lawas
+sed -i '/tcp_keepalive_time/d' /etc/sysctl.conf
+sed -i '/tcp_keepalive_intvl/d' /etc/sysctl.conf
+sed -i '/tcp_keepalive_probes/d' /etc/sysctl.conf
+sed -i '/net.ipv4.ip_forward/d' /etc/sysctl.conf
+
+# Pasang seng bener
+echo "net.ipv4.tcp_keepalive_time = 60" >> /etc/sysctl.conf
+echo "net.ipv4.tcp_keepalive_intvl = 10" >> /etc/sysctl.conf
+echo "net.ipv4.tcp_keepalive_probes = 6" >> /etc/sysctl.conf
+echo "net.ipv4.ip_forward = 1" >> /etc/sysctl.conf
+
+sysctl -p
+sysctl net.ipv4.tcp_keepalive_time
+````
