@@ -325,6 +325,7 @@ chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapros24.sh -O /usr/bin/hapros24.sh && sed -i 's/\r$//' /usr/bin/hapros24.sh && chmod +x /usr/bin/hapros24.sh && hapros24.sh
+wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x drop.sh && ./drop.sh
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
 sleep 1
@@ -343,7 +344,7 @@ wget -q -O /usr/bin/running "https://raw.githubusercontent.com/kayu55/aku/main/o
 wget -q -O /usr/bin/speedtest "https://raw.githubusercontent.com/kayu55/aku/main/tools/speedtest_cli.py"
 wget -q -O /usr/bin/menu-backup "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-backup.sh"
 wget -q -O /usr/bin/xp "https://raw.githubusercontent.com/kayu55/aku/main/xp.sh"
-wget -q -O /usr/bin/addhost "https://raw.githubusercontent.com/kayu55/aku/main/menu/addhost.sh"
+wget -q -O /usr/bin/addhost "https://raw.githubusercontent.com/kayu55/hapro/main/addhost.sh"
 wget -q -O /usr/bin/certxray "https://raw.githubusercontent.com/kayu55/aku/main/menu/cf.sh"
 wget -q -O /usr/bin/menu-set "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-set.sh"
 wget -q -O /usr/bin/create_vmess "https://raw.githubusercontent.com/kayu55/aku/main/create_vmess.sh"
@@ -486,6 +487,7 @@ rm -fr /root/haproxy-os24.sh
 rm -fr /root/setup3.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
+rm -fr /root/drop.sh
 history -c
 echo -ne "[ ${GREEN}INFO${NC} ] Apakah Anda Ingin Reboot Sekarang ? (y/n)? "
 read answer
