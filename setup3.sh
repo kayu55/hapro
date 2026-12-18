@@ -324,7 +324,7 @@ chmod +x /usr/bin/menu-vless
 chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxy-os24.sh -O /usr/bin/haproxy-os24.sh && sed -i 's/\r$//' /usr/bin/haproxy-os24.sh && chmod +x /usr/bin/haproxy-os24.sh && haproxy-os24.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapros24.sh -O /usr/bin/hapros24.sh && sed -i 's/\r$//' /usr/bin/hapros24.sh && chmod +x /usr/bin/hapros24.sh && hapros24.sh
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
 sleep 1

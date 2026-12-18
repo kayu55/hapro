@@ -12,7 +12,6 @@ else
 fi
 VLESS_PATHS="/vless /vless-bebas /bebas-vless"
 TROJAN_PATHS="/trojan-ws /trojan /trojan-bebas"
-export DEBIAN_FRONTEND=noninteractive
 apt install -y nginx haproxy 2>/dev/null
 systemctl unmask haproxy
 systemctl unmask haproxy.service
@@ -44,11 +43,10 @@ rm -fr /etc/systemd/system/xray.service
 rm -fr /etc/systemd/system/xray.service.d
 echo -e "[ ${green}INFO${NC} ] Setting waktu & install paket - FIX OS 24"
 apt update -y
-apt install -y iptables iptables-persistent chrony curl socat xz-utils wget gnupg2 dnsutils lsb-release zip pwgen openssl netcat cron bash-completion ntpdate 2>/dev/null || apt install -y iptables iptables-persistent chrony curl socat xz-utils wget gnupg2 dnsutils lsb-release zip pwgen openssl netcat-openbsd cron bash-completion ntpdate
-# FIX OS 24: ntpdate wes ganti ntpsec-ntpdate, ojo gagal nek gak ono
-ntpdate pool.ntp.org 2>/dev/null || chronyd -q 2>/dev/null || true
-timedatectl set-ntp true 2>/dev/null || true
+apt install -y iptables iptables-persistent chrony curl socat xz-utils wget gnupg2 dnsutils lsb-release zip pwgen openssl netcat cron bash-completion ntpdate netcat-openbsd 2>/dev/null || apt install -y chrony ntpdate netcat-openbsd
 timedatectl set-timezone Asia/Jakarta
+timedatectl set-ntp true 2>/dev/null || systemctl restart chrony 2>/dev/null || true
+ntpdate pool.ntp.org 2>/dev/null || chronyd -q 2>/dev/null || true
 systemctl enable chrony 2>/dev/null || true
 systemctl restart chrony 2>/dev/null || true
 echo -e "[ ${green}INFO${NC} ] Downloading Xray core"
@@ -72,20 +70,19 @@ chmod +x /root/.acme.sh/acme.sh
 /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt
 systemctl stop haproxy nginx 2>/dev/null
 sleep 1
-# FIX OS 24: ec-256 DITOLAK, kudu ec-384 + --force + --ecc
+# FIX OS 24: ec-256 ditolak, kudu ec-384 + install-cert + --ecc
 rm -rf /root/.acme.sh/${domain}_ecc
 /root/.acme.sh/acme.sh --issue -d $domain --standalone -k ec-384 --force
-if [ ! -f /root/.acme.sh/${domain}_ecc/fullchain.cer ]; then
-  echo "❌ CERT GAGAL - cek domain $domain wes ngarah neng IP VPS opo durung!"
-  echo "❌ STOP, ojo diterusno ben haproxy gak no start line"
+~/.acme.sh/acme.sh --install-cert -d $domain --ecc --fullchainpath /etc/xray/xray.crt --keypath /etc/xray/xray.key
+if [ ! -s /etc/xray/xray.crt ] || [ ! -s /etc/xray/xray.key ]; then
+  echo "❌ CERT GAGAL! Cek domain $domain wes ngarah neng IP VPS urung"
+  echo "Cek: curl -s ifconfig.me ; ping $domain"
   exit 1
 fi
-~/.acme.sh/acme.sh --install-cert -d $domain --ecc --fullchain-file /etc/xray/xray.crt --key-file /etc/xray/xray.key
 chown www-data:www-data /etc/xray/xray.crt
 chown www-data:www-data /etc/xray/xray.key
 chmod 640 /etc/xray/xray.key
 chmod 644 /etc/xray/xray.crt
-# Gawe pem haproxy langsung neng kene, ojo nunggu mburi
 cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/xray.pem
 cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem
 chown haproxy:haproxy /etc/haproxy/xray.pem /etc/haproxy/hap.pem
@@ -94,6 +91,10 @@ cat > /usr/local/bin/ssl_renew.sh <<'RENEW_EOF'
 #!/bin/bash
 systemctl stop haproxy
 "/root/.acme.sh"/acme.sh --cron --home "/root/.acme.sh" &> /root/renew_ssl.log
+DOMAIN=$(cat /etc/xray/domain 2>/dev/null)
+if [ -n "$DOMAIN" ]; then
+  "/root/.acme.sh"/acme.sh --install-cert -d $DOMAIN --ecc --fullchainpath /etc/xray/xray.crt --keypath /etc/xray/xray.key
+fi
 chown www-data:www-data /etc/xray/xray.crt
 chown www-data:www-data /etc/xray/xray.key
 chmod 640 /etc/xray/xray.key
@@ -535,9 +536,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
       "listen": "127.0.0.1",
       "port": 10085,
       "protocol": "dokodemo-door",
-      "settings": {
-        "address": "127.0.0.1"
-      },
+      "settings": { "address": "127.0.0.1" },
       "tag": "api"
     },
     {
@@ -546,11 +545,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
       "protocol": "vless",
       "settings": {
         "decryption": "none",
-        "clients": [
-          {
-            "id": "${uuid}"
-          }
-        ],
+        "clients": [ { "id": "${uuid}" } ],
         "fallbacks": [
           { "path": "/vless", "dest": $vless, "xver": 0 },
           { "path": "/vmess", "dest": $vmess, "xver": 0 },
@@ -566,13 +561,8 @@ cat > /etc/xray/config.json <<XRAY_EOF
         "network": "tcp",
         "security": "tls",
         "tlsSettings": {
-          "certificates": [
-            {
-              "certificateFile": "/etc/xray/xray.crt",
-              "keyFile": "/etc/xray/xray.key"
-            }
-          ],
-          "alpn": ["h2","http/1.1"]
+          "certificates": [ { "certificateFile": "/etc/xray/xray.crt", "keyFile": "/etc/xray/xray.key" } ],
+          "alpn": [ "h2", "http/1.1" ]
         },
         "sockopt": { "acceptProxyProtocol": true }
       }
@@ -581,97 +571,55 @@ cat > /etc/xray/config.json <<XRAY_EOF
       "listen": "127.0.0.1",
       "port": "$vless",
       "protocol": "vless",
-      "settings": {
-        "decryption": "none",
-        "clients": [{ "id": "${uuid}"
+      "settings": { "decryption": "none", "clients": [ { "id": "${uuid}"
 #vless
-          }]
-      },
-      "streamSettings": {
-        "network": "ws",
-        "wsSettings": { "path": "/vless" },
-        "sockopt": { "acceptProxyProtocol": false }
-      }
+          } ] },
+      "streamSettings": { "network": "ws", "wsSettings": { "path": "/vless" }, "sockopt": { "acceptProxyProtocol": false } }
     },
     {
       "listen": "127.0.0.1",
       "port": "$vmess",
       "protocol": "vmess",
-      "settings": {
-        "clients": [{ "id": "${uuid}", "alterId": 0
+      "settings": { "clients": [ { "id": "${uuid}", "alterId": 0
 #vmess
-          }]
-      },
-      "streamSettings": {
-        "network": "ws",
-        "wsSettings": { "path": "/" },
-        "sockopt": { "acceptProxyProtocol": false }
-      }
+          } ] },
+      "streamSettings": { "network": "ws", "wsSettings": { "path": "/" }, "sockopt": { "acceptProxyProtocol": false } }
     },
     {
       "listen": "127.0.0.1",
       "port": "$trojanws",
       "protocol": "trojan",
-      "settings": {
-        "decryption": "none",
-        "clients": [{ "password": "${uuid}"
+      "settings": { "decryption": "none", "clients": [ { "password": "${uuid}"
 #trojanws
-          }],
-        "udp": true
-      },
-      "streamSettings": {
-        "network": "ws",
-        "wsSettings": { "path": "/trojan-ws" },
-        "sockopt": { "acceptProxyProtocol": false }
-      }
+          } ], "udp": true },
+      "streamSettings": { "network": "ws", "wsSettings": { "path": "/trojan-ws" }, "sockopt": { "acceptProxyProtocol": false } }
     },
     {
       "listen": "127.0.0.1",
       "port": "$vlessgrpc",
       "protocol": "vless",
-      "settings": {
-        "decryption": "none",
-        "clients": [{ "id": "${uuid}"
+      "settings": { "decryption": "none", "clients": [ { "id": "${uuid}"
 #vlessgrpc
-          }]
-      },
-      "streamSettings": {
-        "network": "grpc",
-        "grpcSettings": { "serviceName": "vless-grpc" },
-        "sockopt": { "acceptProxyProtocol": false }
-      }
+          } ] },
+      "streamSettings": { "network": "grpc", "grpcSettings": { "serviceName": "vless-grpc" }, "sockopt": { "acceptProxyProtocol": false } }
     },
     {
       "listen": "127.0.0.1",
       "port": "$vmessgrpc",
       "protocol": "vmess",
-      "settings": {
-        "clients": [{ "id": "${uuid}", "alterId": 0
+      "settings": { "clients": [ { "id": "${uuid}", "alterId": 0
 #vmessgrpc
-          }]
-      },
-      "streamSettings": {
-        "network": "grpc",
-        "grpcSettings": { "serviceName": "vmess-grpc" },
-        "sockopt": { "acceptProxyProtocol": false }
-      }
+          } ] },
+      "streamSettings": { "network": "grpc", "grpcSettings": { "serviceName": "vmess-grpc" }, "sockopt": { "acceptProxyProtocol": false } }
     },
     {
       "listen": "127.0.0.1",
       "port": "$trojangrpc",
       "protocol": "trojan",
-      "settings": {
-        "decryption": "none",
-        "clients": [{ "password": "${uuid}"
+      "settings": { "decryption": "none", "clients": [ { "password": "${uuid}"
 #trojangrpc
-          }],
-        "sockopt": { "acceptProxyProtocol": false }
-      },
-      "streamSettings": {
-        "network": "grpc",
-        "grpcSettings": { "serviceName": "trojan-grpc" },
-        "sockopt": { "acceptProxyProtocol": false }
-      }
+          } ], "sockopt": { "acceptProxyProtocol": false } },
+      "streamSettings": { "network": "grpc", "grpcSettings": { "serviceName": "trojan-grpc" }, "sockopt": { "acceptProxyProtocol": false } }
     }
   ],
   "outbounds": [
@@ -681,21 +629,14 @@ cat > /etc/xray/config.json <<XRAY_EOF
   ],
   "routing": {
     "rules": [
-      {
-        "type": "field",
-        "ip": ["0.0.0.0/8","10.0.0.0/8","100.64.0.0/10","169.254.0.0/16","172.16.0.0/12","192.0.0.0/24","192.0.2.0/24","192.168.0.0/16","198.18.0.0/15","198.51.100.0/24","203.0.113.0/24","::1/128","fc00::/7","fe80::/10"],
-        "outboundTag": "blocked"
-      },
-      { "inboundTag": ["api"], "outboundTag": "api", "type": "field" },
-      { "type": "field", "outboundTag": "blocked", "protocol": ["bittorrent"] }
+      { "type": "field", "ip": [ "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/24", "192.0.2.0/24", "192.168.0.0/16", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "::1/128", "fc00::/7", "fe80::/10" ], "outboundTag": "blocked" },
+      { "inboundTag": [ "api" ], "outboundTag": "api", "type": "field" },
+      { "type": "field", "outboundTag": "blocked", "protocol": [ "bittorrent" ] }
     ]
   },
   "stats": {},
-  "api": { "services": ["StatsService"], "tag": "api" },
-  "policy": {
-    "levels": { "0": { "statsUserDownlink": true, "statsUserUplink": true } },
-    "system": { "statsInboundUplink": true, "statsInboundDownlink": true, "statsOutboundUplink": true, "statsOutboundDownlink": true }
-  }
+  "api": { "services": [ "StatsService" ], "tag": "api" },
+  "policy": { "levels": { "0": { "statsUserDownlink": true, "statsUserUplink": true } }, "system": { "statsInboundUplink": true, "statsInboundDownlink": true, "statsOutboundUplink": true, "statsOutboundDownlink": true } }
 }
 XRAY_EOF
 cp -f /etc/xray/config.json /usr/local/etc/xray/config.json
