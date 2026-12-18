@@ -7,6 +7,7 @@
 # FIX OS 24: Key DSS ilang -> gawe manual
 # FIX OS 24: Port 22 rebutan sshd -> Dropbear 143/109/69 tok
 # FIX OS 24: init.d -> systemctl
+# FIX FINAL BadVPN: ; ngeblok mung 7100 tok -> & + badvpn-run.sh + Type=simple
 # =========================================
 
 clear
@@ -122,35 +123,45 @@ echo -e "[ ${green}INFO$NC ] Set zona local time to Asia/Jakarta GMT+7"
 ln -fs /usr/share/zoneinfo/Asia/Jakarta /etc/localtime
 sed -i 's/AcceptEnv/#AcceptEnv/g' /etc/ssh/sshd_config
 
-# install badvpn
-tesmatch=`screen -list | awk  '{print $1}' | grep -ow "badvpn" | sort | uniq`
-if [ "$tesmatch" = "badvpn" ]; then
-sleep 1
-echo -e "[ ${green}INFO$NC ] Screen badvpn detected"
-rm /root/screenlog > /dev/null 2>&1
-    runningscreen=( `screen -list | awk  '{print $1}' | grep -w "badvpn"` )
-    for actv in "${runningscreen[@]}"
-    do
-        cek=( `screen -list | awk  '{print $1}' | grep -w "badvpn"` )
-        if [ "$cek" = "$actv" ]; then
-        for sama in "${cek[@]}"; do
-            sleep 1
-            screen -XS $sama quit > /dev/null 2>&1
-            echo -e "[ ${red}CLOSE$NC ] Closing screen $sama"
-        done 
-        fi
-    done
-else
-echo -ne
-fi
+# =========================================
+# BADVPN - FIX FINAL OS 24
+# LAWAS: screen -dmS ping 3x + ; = mung 7100 tok seng jalan, 7200/7300 ke-blok
+# ANYAR: badvpn-run.sh nganggo & + systemd Type=simple, 3 port jalan bareng
+# =========================================
 cd
 echo -e "[ ${green}INFO$NC ] Installing badvpn for game support..."
+apt install -y screen >/dev/null 2>&1
+systemctl stop badvpn 2>/dev/null || true
+pkill -9 badvpn-udpgw 2>/dev/null || true
+pkill -9 SCREEN 2>/dev/null || true
+screen -wipe 2>/dev/null || true
+sleep 1
 wget -q -O /usr/bin/badvpn-udpgw "https://raw.githubusercontent.com/kayu55/aku/main/tools/newudpgw"
-chmod +x /usr/bin/badvpn-udpgw  >/dev/null 2>&1
-sed -i '$ i\screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000' /etc/rc.local >/dev/null 2>&1
-sed -i '$ i\screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000' /etc/rc.local >/dev/null 2>&1
-sed -i '$ i\screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000' /etc/rc.local >/dev/null 2>&1
+chmod +x /usr/bin/badvpn-udpgw
+cat > /usr/local/bin/badvpn-run.sh <<'BADVPN_EOF'
+#!/bin/bash
+pkill -9 badvpn-udpgw 2>/dev/null; sleep 1
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 &
+wait
+BADVPN_EOF
+chmod +x /usr/local/bin/badvpn-run.sh
+cat > /etc/systemd/system/badvpn.service <<'BADVPN_SVC'
+[Unit]
+Description=BadVPN UDPGW 7100 7200 7300
+After=network.target
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/badvpn-run.sh
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+BADVPN_SVC
 systemctl daemon-reload >/dev/null 2>&1
+systemctl enable badvpn --now >/dev/null 2>&1
+systemctl restart badvpn >/dev/null 2>&1
 systemctl start rc-local.service >/dev/null 2>&1
 systemctl restart rc-local.service >/dev/null 2>&1
 
@@ -185,7 +196,6 @@ mkdir -p /etc/dropbear
 [ -f /etc/dropbear/dropbear_dss_host_key ] || dropbearkey -t dss -f /etc/dropbear/dropbear_dss_host_key
 [ -f /etc/dropbear/dropbear_rsa_host_key ] || dropbearkey -t rsa -f /etc/dropbear/dropbear_rsa_host_key
 [ -f /etc/dropbear/dropbear_ecdsa_host_key ] || dropbearkey -t ecdsa -f /etc/dropbear/dropbear_ecdsa_host_key
-# TIMPA TOTAL - ojo sed, neng OS 24 sed gak ketemu mergo kabeh dikomen #
 cat > /etc/default/dropbear <<'EOF'
 NO_START=0
 DROPBEAR_PORT=143
@@ -290,9 +300,6 @@ systemctl restart stunnel4 >/dev/null 2>&1
 sleep 3
 systemctl status stunnel4 --no-pager | head -n 10
 ss -tlnp | grep -E '444|445|447|777' || echo "Cek port stunnel4"
-# =========================================
-# SELESAI STUNNEL4 FINAL
-# =========================================
 
 sleep 1
 echo -e "[ ${green}INFO$NC ] Install bbr"
@@ -399,10 +406,8 @@ sleep 1
 echo -e "[ ${green}INFO$NC ] Settings banner"
 wget -q -O /etc/issue.net "https://raw.githubusercontent.com/kayu55/aku/main/ssh/issue.net"
 chmod +x /etc/issue.net
-# Banner wes tak tulis neng blok SSH neng duwur, ojo tumpuk maneh
 grep -q "Banner /etc/issue.net" /etc/ssh/sshd_config || echo "Banner /etc/issue.net" >> /etc/ssh/sshd_config
 
-# Blokir Torrent - Versi Enteng (FIXED - Tanpa --string, Ping Cilik)
 echo -e "[ ${green}INFO$NC ] Set iptables - Anti Torrent Enteng"
 sleep 1
 iptables -A FORWARD -p tcp --dport 6881:6889 -j DROP 2>/dev/null || true
@@ -415,6 +420,7 @@ netfilter-persistent reload >/dev/null 2>&1 || true
 
 grep -qx "/bin/false" /etc/shells || echo "/bin/false" >> /etc/shells
 grep -qx "/usr/sbin/nologin" /etc/shells || echo "/usr/sbin/nologin" >> /etc/shells
+# FIX rc.local: OJO screen badvpn maning, wes nganggo systemd badvpn.service
 cat >/etc/rc.local <<EOF
 #!/bin/sh -e
 # rc.local
@@ -423,11 +429,10 @@ iptables -I INPUT -p udp --dport 5300 -j ACCEPT
 iptables -t nat -I PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300
 systemctl restart netfilter-persistent
 sleep 10 && systemctl restart stunnel4
-screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000
-screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000
-screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000
+systemctl restart badvpn
 exit 0
 EOF
+chmod +x /etc/rc.local
 
 sleep 1
 echo -e "[ ${green}INFO$NC ] Clearing trash"
@@ -455,14 +460,13 @@ sleep 1
 echo -e "[ ${green}ok${NC} ] Restarting Vnstat"
 systemctl restart vnstat >/dev/null 2>&1 || /etc/init.d/vnstat restart >/dev/null 2>&1
 sleep 1
-echo -e "[ ${green}ok${NC} ] Restarting squid "
-pkill badvpn-udpgw >/dev/null 2>&1; sleep 1
-screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000 >/dev/null 2>&1
-screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000 >/dev/null 2>&1
-screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 >/dev/null 2>&1
+echo -e "[ ${green}ok${NC} ] Restarting BadVPN"
+systemctl restart badvpn >/dev/null 2>&1
+sleep 2
+ss -tuln | grep -E "7100|7200|7300"
 # Cek final - kudu ON kabeh
-echo -e "[ ${green}ok${NC} ] Cek final SSH & Dropbear:"
-systemctl is-active ssh dropbear stunnel4
+echo -e "[ ${green}ok${NC} ] Cek final SSH & Dropbear & BadVPN:"
+systemctl is-active ssh dropbear stunnel4 badvpn
 history -c
 echo "unset HISTFILE" >> /etc/profile
 cd
