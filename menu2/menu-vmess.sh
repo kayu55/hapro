@@ -68,7 +68,6 @@ read -n 1 -s -r -p "Press any key to back on menu"; menu-vmess
 }
 function delws(){
 clear
-# Ambil user UNIK tok, ben aa seng loro ora metu ping 2 neng list
 mapfile -t USERS < <(grep -E "^### " /etc/xray/config.json | awk '{print $2}' | sort -u)
 NUMBER=${#USERS[@]}
 [[ $NUMBER == '0' ]] && echo "Ora ono user!" && sleep 1 && menu-vmess && return
@@ -85,13 +84,11 @@ echo -e "${PURPLE}━━━━━━━━━━━━━━━━━━━━�
 echo "Ketik ANGKA / USERNAME, contone: 1 / aa"
 read -p "Pilih : " PILIH
 
-# Iki kunci ne: iso angka, iso jeneng
 if [[ "$PILIH" =~ ^[0-9]+$ ]]; then
   CLIENT="${USERS[$((PILIH-1))]}"
 else
   CLIENT="$PILIH"
 fi
-
 [[ -z "$CLIENT" ]] && echo "Kosong!" && sleep 1 && menu-vmess && return
 grep -q -w "### $CLIENT" /etc/xray/config.json || { echo "User $CLIENT ora ketemu!"; sleep 1; menu-vmess; return; }
 
@@ -101,20 +98,28 @@ read -p "Yakin : " YAKIN
 
 cp /etc/xray/config.json /etc/xray/config.json.bak
 
-# HAPUS LORO-LORONE: sed tanpa head, langsung hapus kabeh baris ### CLIENT
+# 1. Hapus komen ### CLIENT (loro-lorone)
 sed -i "/^### $CLIENT /d" /etc/xray/config.json
 
-# Hapus soko jero json kabeh inbound (ws + grpc)
+# 2. Hapus blok json client e nganggo cara TEKS, OJO json.load
+# Pola: { ... "email": "CLIENT" ... },
 python3 -c "
-import json
-with open('/etc/xray/config.json') as f: data=json.load(f)
-for inbound in data.get('inbounds',[]):
-    if 'settings' in inbound and 'clients' in inbound['settings']:
-        inbound['settings']['clients']=[c for c in inbound['settings']['clients'] if c.get('email')!='$CLIENT']
-with open('/etc/xray/config.json','w') as f: json.dump(data,f,indent=2)
+import re
+client='$CLIENT'
+with open('/etc/xray/config.json') as f: txt=f.read()
+# Hapus object { ... email: client ... } + koma ne
+pattern = r'\{[^{}]*\"email\"\s*:\s*\"' + re.escape(client) + r'\"[^{}]*\},?'
+txt = re.sub(pattern, '', txt)
+# Benerno koma dobel / koma ketinggalan: }, } -> } }, {, -> {
+txt = re.sub(r',\s*,', ',', txt)
+txt = re.sub(r',\s*([\}\]])', r'\1', txt)
+txt = re.sub(r'([\ \[\{])\s*,', r'\1', txt)
+with open('/etc/xray/config.json','w') as f: f.write(txt)
 "
 
-if ! jq -e . /etc/xray/config.json >/dev/null 2>&1; then
+# 3. Cek valid - tapi ### e dibusak disik gawe cek tok, ojo cek file asli
+grep -v "^### " /etc/xray/config.json > /tmp/cek.json
+if ! jq -e . /tmp/cek.json >/dev/null 2>&1; then
   cp /etc/xray/config.json.bak /etc/xray/config.json
   echo "GAGAL! File dibalekno!"
   echo ""; read -n 1 -s -r -p "Press any key to back on menu"; menu-vmess; return
