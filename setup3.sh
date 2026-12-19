@@ -309,7 +309,6 @@ echo -e " \E[42;1;37m          >>> Install SSH / WS <<<        \E[0m$NC"
 echo -e "└─────────────────────────────────────────┘"
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/ssh-vpn3.sh -O /usr/bin/ssh-vpn3.sh && sed -i 's/\r$//' /usr/bin/ssh-vpn3.sh && chmod +x /usr/bin/ssh-vpn3.sh && ssh-vpn3.sh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/ssh-vpn3.sh -O /usr/bin/cekssh.sh && sed -i 's/\r$//' /usr/bin/cekssh && chmod +x /usr/bin/cekssh
 sleep 1
 echo -e "┌─────────────────────────────────────────┐"
 echo -e " \E[42;1;37m           >>> Install haproxy <<<      \E[0m$NC"
@@ -357,6 +356,8 @@ wget -q https://raw.githubusercontent.com/kayu55/hapro/main/backup.sh -O /usr/bi
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/bin/restore && sed -i 's/\r$//' /usr/bin/restore
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekvps.sh -O /usr/bin/cekvps && sed -i 's/\r$//' /usr/bin/cekvps
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/babi.sh -O /usr/bin/babi && sed -i 's/\r$//' /usr/bin/babi
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekssh.sh -O /usr/bin/cekssh && sed -i 's/\r$//' /usr/bin/cekssh
+
 chmod +x /usr/bin/create_vmess
 chmod +x /usr/bin/create_vless
 chmod +x /usr/bin/create_trojan
@@ -382,6 +383,8 @@ chmod +x /usr/bin/restore
 chmod +x /usr/bin/cekvps
 chmod +x /usr/bin/babi
 chmod +x /usr/bin/autokill
+chmod +x /usr/bin/cekssh
+
 cat > /etc/cron.d/cl_otm <<-END
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
