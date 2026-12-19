@@ -199,3 +199,7 @@ sysctl net.ipv4.tcp_keepalive_time
 ````
 wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x drop.sh && ./drop.sh
 ````
+### cek syslog 15g
+````
+df -h /; du -sh /var/log/syslog; ss -tulpn | grep 7100
+````
