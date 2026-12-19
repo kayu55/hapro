@@ -1,4 +1,3 @@
-cat > /usr/bin/cekssh <<'EOF'
 #!/bin/bash
 # Color
 y='\033[1;33m'
@@ -95,6 +94,3 @@ echo -e "\033[0;33m└───────────────────�
 echo ""
 read -n 1 -s -r -p "Press any key to back on menu"
 menu-ssh
-EOF
-chmod +x /usr/bin/cekssh
-bash -n /usr/bin/cekssh && echo OK
