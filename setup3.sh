@@ -309,6 +309,7 @@ echo -e " \E[42;1;37m          >>> Install SSH / WS <<<        \E[0m$NC"
 echo -e "└─────────────────────────────────────────┘"
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/ssh-vpn3.sh -O /usr/bin/ssh-vpn3.sh && sed -i 's/\r$//' /usr/bin/ssh-vpn3.sh && chmod +x /usr/bin/ssh-vpn3.sh && ssh-vpn3.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/ssh-vpn3.sh -O /usr/bin/cekssh.sh && sed -i 's/\r$//' /usr/bin/cekssh && chmod +x /usr/bin/cekssh
 sleep 1
 echo -e "┌─────────────────────────────────────────┐"
 echo -e " \E[42;1;37m           >>> Install haproxy <<<      \E[0m$NC"
@@ -332,7 +333,6 @@ sleep 1
 echo -e "${GREEN}Install File ..${NC}"
 echo -e "${GREEN}Download Data Menu${NC}"
 wget -q -O /usr/bin/trialssh "https://raw.githubusercontent.com/kayu55/aku/main/trialssh.sh"
-wget -q -O /usr/bin/cekssh "https://raw.githubusercontent.com/kayu55/hapro/main/cekssh.sh"
 wget -q -O /usr/bin/trialvmess "https://raw.githubusercontent.com/kayu55/aku/main/trialvmess.sh"
 wget -q -O /usr/bin/trialvless "https://raw.githubusercontent.com/kayu55/aku/main/trialvless.sh"
 wget -q -O /usr/bin/trialtrojan "https://raw.githubusercontent.com/kayu55/aku/main/trialtrojan.sh"
@@ -362,7 +362,6 @@ chmod +x /usr/bin/create_vless
 chmod +x /usr/bin/create_trojan
 chmod +x /usr/bin/create_ssh
 chmod +x /usr/bin/trialssh
-chmod +x /usr/bin/cekssh
 chmod +x /usr/bin/trialvmess
 chmod +x /usr/bin/trialvless
 chmod +x /usr/bin/trialtrojan
