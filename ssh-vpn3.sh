@@ -8,6 +8,9 @@
 # FIX OS 24: Port 22 rebutan sshd -> Dropbear 143/109/69 tok
 # FIX OS 24: init.d -> systemctl
 # FIX FINAL BadVPN: ; ngeblok mung 7100 tok -> & + badvpn-run.sh + Type=simple
+# FIX BANNER: /etc/default/dropbear ORA diwoco systemd -> gawe override -b /etc/issue.net
+# FIX BANNER: issue.net didownload neng ngarep, ojo di-rm neng ngisor
+# FIX BANNER FINAL: Link GitHub ditulis dewe neng BANNER_URL, auto lari GitHub, cat /etc/issue.net kanggo cek
 # =========================================
 
 clear
@@ -59,6 +62,9 @@ NET=$(ip -o $ANU -4 route show to default | awk '{print $5}');
 source /etc/os-release
 ver=$VERSION_ID
 
+# >>> LINK BANNER GITHUB - KOWE TULIS DEWE NENG KENE TOK <<<
+BANNER_URL="https://raw.githubusercontent.com/kayu55/aku/main/ssh/issue.net"
+
 country=ID
 state=Indonesia
 locality=Indonesia
@@ -71,7 +77,6 @@ wget -q -O /etc/pam.d/common-password "https://raw.githubusercontent.com/kayu55/
 chmod +x /etc/pam.d/common-password
 cd
 clear
-# ===== WS-STUNNEL - DIHAPUS, OJO INSTALL NENG KENE =====
 systemctl stop ws-stunnel 2>/dev/null || true
 rm -f /usr/local/bin/ws-stunnel /etc/systemd/system/ws-stunnel.service
 systemctl daemon-reload >/dev/null 2>&1
@@ -124,9 +129,19 @@ ln -fs /usr/share/zoneinfo/Asia/Jakarta /etc/localtime
 sed -i 's/AcceptEnv/#AcceptEnv/g' /etc/ssh/sshd_config
 
 # =========================================
+# BANNER - AUTO LARI NENG GITHUB
+# Link e neng BANNER_URL neng nduwur, kowe edit dewe
+# Ojo di-cat > maning, ben ora nimpa banner GitHub
+# =========================================
+echo -e "[ ${green}INFO$NC ] Settings banner - Auto dari GitHub"
+rm -f /etc/issue.net
+wget --no-cache -q -O /etc/issue.net "https://raw.githubusercontent.com/kayu55/hapro/main/issue.net?v=$RANDOM"
+chmod 644 /etc/issue.net
+echo "--- Isi /etc/issue.net ---"
+cat /etc/issue.net
+
+# =========================================
 # BADVPN - FIX FINAL OS 24
-# LAWAS: screen -dmS ping 3x + ; = mung 7100 tok seng jalan, 7200/7300 ke-blok
-# ANYAR: badvpn-run.sh nganggo & + systemd Type=simple, 3 port jalan bareng
 # =========================================
 cd
 echo -e "[ ${green}INFO$NC ] Installing badvpn for game support..."
@@ -166,10 +181,11 @@ systemctl start rc-local.service >/dev/null 2>&1
 systemctl restart rc-local.service >/dev/null 2>&1
 
 # =========================================
-# SSH - FIX OS 24: Port ojo tumpuk 3x
+# SSH - FIX OS 24: Port ojo tumpuk 3x + Banner ora dobel
 # =========================================
 echo -e "[ ${green}INFO$NC ] Settings SSH - FIX OS 24"
 sed -i '/^Port /d' /etc/ssh/sshd_config
+sed -i '/^Banner/d; /^#Banner/d' /etc/ssh/sshd_config
 cat >> /etc/ssh/sshd_config <<'EOF'
 Port 22
 Port 2253
@@ -186,11 +202,12 @@ systemctl daemon-reload >/dev/null 2>&1
 systemctl restart ssh >/dev/null 2>&1
 
 # =========================================
-# DROPBEAR - FIX OS 24: sed gagal, ganti cat > timpa total
-# Biang OFF neng OS 24: file default kabeh dikomen # + key DSS ilang + rebutan port 22
+# DROPBEAR - FIX OS 24 + FIX BANNER
+# Biang banner ora metu: systemd ora moco /etc/default/dropbear
+# Solusi: override ExecStart nganggo -b /etc/issue.net
 # =========================================
 sleep 1
-echo -e "[ ${green}INFO$NC ] Settings Dropbear - FIX OS 24"
+echo -e "[ ${green}INFO$NC ] Settings Dropbear - FIX OS 24 + Banner"
 DEBIAN_FRONTEND=noninteractive apt install -y dropbear
 mkdir -p /etc/dropbear
 [ -f /etc/dropbear/dropbear_dss_host_key ] || dropbearkey -t dss -f /etc/dropbear/dropbear_dss_host_key
@@ -206,6 +223,14 @@ DROPBEAR_DSSKEY="/etc/dropbear/dropbear_dss_host_key"
 DROPBEAR_ECDSAKEY="/etc/dropbear/dropbear_ecdsa_host_key"
 DROPBEAR_RECEIVE_WINDOW=65536
 EOF
+mkdir -p /etc/systemd/system/dropbear.service.d
+cat > /etc/systemd/system/dropbear.service.d/banner.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=/usr/sbin/dropbear -F -E -b /etc/issue.net -p 143 -W 65536 -p 109 -p 69 -p 143
+EOF
+killall -9 dropbear 2>/dev/null || true
+sleep 2
 systemctl reset-failed dropbear 2>/dev/null || true
 systemctl daemon-reload >/dev/null 2>&1
 systemctl enable dropbear >/dev/null 2>&1
@@ -400,13 +425,16 @@ echo -e "[ ${green}INFO$NC ] Install successfully..."
 sleep 1
 echo -e "[ ${green}INFO$NC ] Config file at /usr/local/ddos/ddos.conf"
 
-rm -fr /etc/issue.net
-rm -fr /etc/issue.net.save
+# FIX BANNER: WAJIB download ulang soko GitHub, ojo nganggo [ -s ] || maning
+# Nek nganggo [ -s ] || , banner lawas ora gelem keganti banner anyar
 sleep 1
-echo -e "[ ${green}INFO$NC ] Settings banner"
-wget -q -O /etc/issue.net "https://raw.githubusercontent.com/kayu55/aku/main/ssh/issue.net"
-chmod +x /etc/issue.net
-grep -q "Banner /etc/issue.net" /etc/ssh/sshd_config || echo "Banner /etc/issue.net" >> /etc/ssh/sshd_config
+echo -e "[ ${green}INFO$NC ] Settings banner - cek ulang GitHub"
+wget --no-cache -q -O /etc/issue.net "${BANNER_URL}?v=$RANDOM"
+chmod 644 /etc/issue.net
+sed -i '/^Banner/d; /^#Banner/d' /etc/ssh/sshd_config
+echo "Banner /etc/issue.net" >> /etc/ssh/sshd_config
+echo "--- Cek akhir banner cat /etc/issue.net ---"
+cat /etc/issue.net
 
 echo -e "[ ${green}INFO$NC ] Set iptables - Anti Torrent Enteng"
 sleep 1
@@ -420,7 +448,6 @@ netfilter-persistent reload >/dev/null 2>&1 || true
 
 grep -qx "/bin/false" /etc/shells || echo "/bin/false" >> /etc/shells
 grep -qx "/usr/sbin/nologin" /etc/shells || echo "/usr/sbin/nologin" >> /etc/shells
-# FIX rc.local: OJO screen badvpn maning, wes nganggo systemd badvpn.service
 cat >/etc/rc.local <<EOF
 #!/bin/sh -e
 # rc.local
@@ -464,9 +491,13 @@ echo -e "[ ${green}ok${NC} ] Restarting BadVPN"
 systemctl restart badvpn >/dev/null 2>&1
 sleep 2
 ss -tuln | grep -E "7100|7200|7300"
-# Cek final - kudu ON kabeh
 echo -e "[ ${green}ok${NC} ] Cek final SSH & Dropbear & BadVPN:"
 systemctl is-active ssh dropbear stunnel4 badvpn
+# Cek banner aktif opo ora
+echo "--- Banner Dropbear ---"
+systemctl cat dropbear | grep -i banner || echo "banner.conf durung ke-load"
+ls -l /etc/issue.net
+cat /etc/issue.net
 history -c
 echo "unset HISTFILE" >> /etc/profile
 cd
