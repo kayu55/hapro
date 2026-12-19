@@ -81,6 +81,7 @@ for ((i=0; i<NUMBER; i++)); do
   echo " $((i+1)). $USER - Exp: $EXP"
 done
 echo -e "${PURPLE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo "Ketik ANGKA / USERNAME, contone: 1 / aa"
 read -p "Pilih : " PILIH
 if [[ "$PILIH" =~ ^[0-9]+$ ]]; then CLIENT="${USERS[$((PILIH-1))]}"; else CLIENT="$PILIH"; fi
 [[ -z "$CLIENT" ]] && echo "Kosong!" && sleep 1 && menu-vmess && return
@@ -88,66 +89,10 @@ grep -q -w "### $CLIENT" /etc/xray/config.json || { echo "User $CLIENT ora ketem
 
 read -p "Yakin hapus $CLIENT (ws+grpc) ? [y/n] : " YAKIN
 [[ "$YAKIN" != "y" && "$YAKIN" != "Y" ]] && menu-vmess && return
-cp /etc/xray/config.json /etc/xray/config.json.bak
 
-# LANGKAH BENER: Simpen ### seng kari, buang ### soko file, parse JSON bersih, hapus, pasang ### maneh
-python3 <<PYEOF
-import json, re
-target = "$CLIENT"
-with open('/etc/xray/config.json') as f:
-    raw = f.read()
+# IKI KUNCINE: Ojo ngolah JSON neng kene maneh, serahno neng delws-baru V5 seng wes terbukti iso
+delws-baru "$CLIENT"
 
-# 1. Simpen kabeh ### : email -> baris ###
-komen = {}
-for line in raw.splitlines():
-    m = re.match(r'^###\s+(\S+)\s+(\S+)', line.strip())
-    if m:
-        komen[m.group(1)] = line.strip()
-
-# 2. Buang kabeh baris ### ben dadi JSON murni
-clean = "\n".join([l for l in raw.splitlines() if not l.strip().startswith("###")])
-
-# 3. Parse & hapus client target soko KABEH inbound (ws + grpc)
-data = json.loads(clean)
-for inbound in data.get('inbounds', []):
-    s = inbound.get('settings', {})
-    if 'clients' in s:
-        s['clients'] = [c for c in s['clients'] if c.get('email') != target]
-
-# 4. Hapus komen target soko list
-komen.pop(target, None)
-
-# 5. Tulis JSON bersih
-out = json.dumps(data, indent=2)
-
-# 6. Pasang ### maneh neng nduwur email e dewe-dewe
-lines = out.splitlines()
-hasil = []
-for line in lines:
-    m = re.search(r'"email"\s*:\s*"([^"]+)"', line)
-    if m and m.group(1) in komen:
-        hasil.append(komen[m.group(1)])
-    hasil.append(line)
-
-with open('/etc/xray/config.json','w') as f:
-    f.write("\n".join(hasil) + "\n")
-print(f"SUKSES hapus {target}, sisa komen: {list(komen.keys())}")
-PYEOF
-
-# Cek - saiki file wes ono ### maneh, tapi cek e tetep buang ### disik
-grep -v "^### " /etc/xray/config.json > /tmp/cek.json
-if ! jq -e . /tmp/cek.json >/dev/null 2>&1; then
-  echo "DEBUG JQ ERROR:"
-  jq . /tmp/cek.json 2>&1 | head -n 20
-  cp /etc/xray/config.json.bak /etc/xray/config.json
-  echo "GAGAL! File dibalekno!"
-  echo ""; read -n 1 -s -r -p "Press any key to back on menu"; menu-vmess; return
-fi
-
-systemctl restart xray
-clear
-echo "BERHASIL HAPUS $CLIENT (ws + grpc kehapus kabeh)"
-grep "^### " /etc/xray/config.json
 echo ""; read -n 1 -s -r -p "Press any key to back on menu"; menu-vmess
 }
 function user-ws(){
