@@ -203,3 +203,6 @@ wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x dro
 ````
 df -h /; du -sh /var/log/syslog; ss -tulpn | grep 7100
 ````
+````
+df -h /; du -sh /var/log/syslog; systemctl is-active ssh dropbear xray badvpn
+````
