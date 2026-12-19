@@ -47,46 +47,82 @@ B1=$(get_bytes); sleep 0.5; B2=$(get_bytes)
 BW_TRAFF=$(awk -v d=$((B2-B1)) 'BEGIN{printf "%.2f Mbit/s", d*8/0.5/1000000}')
 [ -z "$BW_M_TOT" ] && BW_M_TOT="0"; [ -z "$BW_D_TOT" ] && BW_D_TOT="0"; [ -z "$BW_TRAFF" ] && BW_TRAFF="0 Mbit/s"
 TOTAL_USER=$((ssh1 + VMESS_C + VLESS_C + TROJAN_C))
-# ===== ONLINE - COPAS PLEK SOKO cekssh (WES TERBUKTI MOCO) =====
+# ===== ONLINE = CEKSSH + BABI DIGABUNG =====
 count_online(){
   local tmp=$(mktemp)
-  # LOG gabungan plek cekssh: journalctl + auth.log
+  # Sesi ku dewe (root lagi buka menu) ojo diitung, ben pas nganggur 0
+  MY_PRIV=""
+  PP=$$
+  for i in 1 2 3 4 5 6; do
+    PP=$(ps -o ppid= -p $PP 2>/dev/null | tr -d ' ')
+    [ -z "$PP" ] && break
+    if ps -o args= -p $PP 2>/dev/null | grep -q "\[priv\]"; then MY_PRIV=$PP; break; fi
+  done
+  # --- 1. CEKSSH PLEK ASLI: LOG gabungan journal + auth.log ---
   journalctl -u dropbear -u ssh --no-pager --since "today" 2>/dev/null > /tmp/cek-journal.txt
-  if [ -e "/var/log/auth.log" ]; then
-    cat /var/log/auth.log >> /tmp/cek-journal.txt
-  fi
-  local LOG="/tmp/cek-journal.txt"
-  # --- DROPBEAR plek cekssh ---
+  if [ -e "/var/log/auth.log" ]; then cat /var/log/auth.log >> /tmp/cek-journal.txt; fi
+  LOG="/tmp/cek-journal.txt"
+  # --- 1a. DROPBEAR PLEK CEKSSH ---
   MAIN_PID=$(pgrep -o dropbear 2>/dev/null)
   grep -i dropbear "$LOG" 2>/dev/null | grep -i "Password auth succeeded" > /tmp/login-db.txt
+  DB_FOUND=0
   for PID in $(ps aux 2>/dev/null | grep -i dropbear | grep -v grep | awk '{print $2}' | grep -v "^${MAIN_PID}$"); do
-    grep "dropbear\[$PID\]" /tmp/login-db.txt 2>/dev/null | awk -F"for " '{print $2}' | awk '{print $1}' | tr -d "'" >> "$tmp"
+    U=$(grep "dropbear\[$PID\]" /tmp/login-db.txt 2>/dev/null | awk -F"for " '{print $2}' | awk '{print $1}' | tr -d "'")
+    [ -z "$U" ] && continue
+    echo "$U" >> "$tmp"; DB_FOUND=1
   done
-  # --- SSH plek cekssh ---
-  grep -i sshd "$LOG" 2>/dev/null | grep -i "Accepted password for" > /tmp/login-db.txt
+  # --- 1b. DROPBEAR WS FALLBACK: Dropbear VPS iki mung 1 PID, log nempel neng MAIN_PID ---
+  if [ "$DB_FOUND" -eq 0 ]; then
+    CNT109=$(ss -tn state established 2>/dev/null | grep -c "127.0.0.1:109")
+    N_WS=$(( (CNT109 + 1) / 2 ))
+    if [ "$N_WS" -gt 0 ]; then
+      journalctl -u dropbear --no-pager --since "today" 2>/dev/null | grep -i "Password auth succeeded" | sed -E "s/.*for '([^']+)'.*/\1/" | tail -n "$N_WS" >> "$tmp"
+    fi
+  fi
+  # --- 1c. SSH PLEK CEKSSH ---
+  grep -i sshd "$LOG" 2>/dev/null | grep -i "Accepted password for" > /tmp/login-ssh.txt
   for PID in $(ps aux 2>/dev/null | grep "\[priv\]" | grep -v grep | sort -k 72 | awk '{print $2}'); do
-    grep "sshd\[$PID\]" /tmp/login-db.txt 2>/dev/null | awk -F"for " '{print $2}' | awk '{print $1}' >> "$tmp"
+    [ "$PID" = "$MY_PRIV" ] && continue
+    U=$(grep "sshd\[$PID\]" /tmp/login-ssh.txt 2>/dev/null | awk -F"for " '{print $2}' | awk '{print $1}')
+    [ -z "$U" ] && continue
+    [ "$U" = "root" ] && continue
+    echo "$U" >> "$tmp"
   done
+  # --- 1d. OPENVPN PLEK CEKSSH ---
   for f in /etc/openvpn/server/openvpn-tcp.log /etc/openvpn/server/openvpn-udp.log; do
     [ -f "$f" ] && grep -w "^CLIENT_LIST" "$f" 2>/dev/null | cut -d ',' -f 2 >> "$tmp"
   done
-  local XLOG="/var/log/xray/access.log"
+  # --- 2. BABI PLEK ASLI: VRAY, jendela 120 detik ---
+  XLOG="/var/log/xray/access.log"
   if [ -f "$XLOG" ]; then
-    local NOW=$(date +%s)
-    tail -n 30000 "$XLOG" 2>/dev/null | awk -v now=$NOW '
+    NOW=$(date +%s)
+    GAWK_BIN=$(command -v gawk || echo awk)
+    AGG=/tmp/babi_agg_menu
+    tail -n 30000 "$XLOG" 2>/dev/null | $GAWK_BIN -v now=$NOW '
     {
-      akun=""
       for(i=1;i<=NF;i++) if($i=="email:") akun=$(i+1)
       if(akun=="") next
       split($1,a,"/"); split($2,b,":"); split(b[3],c,".")
-      ep=mktime(a[1]" "a[2]" "a[3]" "b[1]" "b[2]" c[1])
-      if(ep > last[akun]) last[akun]=ep
+      ep=mktime(sprintf("%s %s %s %s %s %s",a[1],a[2],a[3],b[1],b[2],c[1]))
+      if(ep > last[akun]) { last[akun]=ep; laststr[akun]=$1" "$2 }
+      if(now-ep<=120 && now-ep>=-5) cnt[akun]++
     }
-    END{ for(k in last) if(now-last[k]<=15 && now-last[k]>=-5) print k }
-    ' >> "$tmp"
+    END{ for(k in last) print k" "last[k]" "laststr[k]" "(cnt[k]+0) }
+    ' > $AGG
+    for akun in $(grep '###' /etc/xray/config.json | awk '{print $2}' | sort -u); do
+      LINE=$(grep -w "^$akun" "$AGG")
+      [ -z "$LINE" ] && continue
+      LAST_EPOCH=$(echo "$LINE" | awk '{print $2}')
+      DIFF=$(( NOW - LAST_EPOCH ))
+      if [[ $DIFF -le 120 && $DIFF -ge -5 ]]; then
+        echo "$akun" >> "$tmp"
+      fi
+    done
+    rm -f $AGG
   fi
-  grep -v "^$" "$tmp" 2>/dev/null | sort -u | wc -l
-  rm -f "$tmp" /tmp/login-db.txt /tmp/cek-journal.txt
+  # --- GABUNG: cekssh + babi, buang duplikat ---
+  grep -v "^$" "$tmp" 2>/dev/null | grep -v "^root$" | sort -u | wc -l
+  rm -f "$tmp" /tmp/login-db.txt /tmp/login-ssh.txt /tmp/cek-journal.txt
 }
 ONLINE_N=$(count_online)
 [ -z "$ONLINE_N" ] && ONLINE_N=0
