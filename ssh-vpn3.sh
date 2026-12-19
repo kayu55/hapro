@@ -2,7 +2,7 @@
 # =========================================
 # Quick Setup | Script Setup Manager
 # Edition : Stable Edition - FINAL FIX BadVPN + Torrent Enteng
-# (C) Copyright 2025
+# (C) Copyright 2027
 # FIX OS 24: Dropbear sed gagal -> cat > timpa total
 # FIX OS 24: Key DSS ilang -> gawe manual
 # FIX OS 24: Port 22 rebutan sshd -> Dropbear 143/109/69 tok
@@ -11,6 +11,7 @@
 # FIX BANNER: /etc/default/dropbear ORA diwoco systemd -> gawe override -b /etc/issue.net
 # FIX BANNER: issue.net didownload neng ngarep, ojo di-rm neng ngisor
 # FIX BANNER FINAL: Link GitHub ditulis dewe neng BANNER_URL, auto lari GitHub, cat /etc/issue.net kanggo cek
+# FIX SYSLOG 15G/38G: BadVPN error mlebu syslog -> >/dev/null + rsyslog filter + logrotate 100M
 # =========================================
 
 clear
@@ -62,7 +63,6 @@ NET=$(ip -o $ANU -4 route show to default | awk '{print $5}');
 source /etc/os-release
 ver=$VERSION_ID
 
-# >>> LINK BANNER GITHUB - KOWE TULIS DEWE NENG KENE TOK <<<
 BANNER_URL="https://raw.githubusercontent.com/kayu55/aku/main/ssh/issue.net"
 
 country=ID
@@ -128,11 +128,6 @@ echo -e "[ ${green}INFO$NC ] Set zona local time to Asia/Jakarta GMT+7"
 ln -fs /usr/share/zoneinfo/Asia/Jakarta /etc/localtime
 sed -i 's/AcceptEnv/#AcceptEnv/g' /etc/ssh/sshd_config
 
-# =========================================
-# BANNER - AUTO LARI NENG GITHUB
-# Link e neng BANNER_URL neng nduwur, kowe edit dewe
-# Ojo di-cat > maning, ben ora nimpa banner GitHub
-# =========================================
 echo -e "[ ${green}INFO$NC ] Settings banner - Auto dari GitHub"
 rm -f /etc/issue.net
 wget --no-cache -q -O /etc/issue.net "https://raw.githubusercontent.com/kayu55/hapro/main/issue.net?v=$RANDOM"
@@ -141,7 +136,9 @@ echo "--- Isi /etc/issue.net ---"
 cat /etc/issue.net
 
 # =========================================
-# BADVPN - FIX FINAL OS 24
+# BADVPN - FIX FINAL OS 24 + FIX SYSLOG 15G
+# Penyebab disk kebek: error BadVPN mlebu syslog ewonan/detik
+# Fix: >/dev/null + StandardOutput=null + rsyslog filter + logrotate 100M
 # =========================================
 cd
 echo -e "[ ${green}INFO$NC ] Installing badvpn for game support..."
@@ -156,9 +153,9 @@ chmod +x /usr/bin/badvpn-udpgw
 cat > /usr/local/bin/badvpn-run.sh <<'BADVPN_EOF'
 #!/bin/bash
 pkill -9 badvpn-udpgw 2>/dev/null; sleep 1
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000 &
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000 &
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000 >/dev/null 2>&1 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000 >/dev/null 2>&1 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 >/dev/null 2>&1 &
 wait
 BADVPN_EOF
 chmod +x /usr/local/bin/badvpn-run.sh
@@ -171,9 +168,35 @@ Type=simple
 ExecStart=/usr/local/bin/badvpn-run.sh
 Restart=always
 RestartSec=3
+StandardOutput=null
+StandardError=null
 [Install]
 WantedBy=multi-user.target
 BADVPN_SVC
+cat > /etc/rsyslog.d/10-badvpn.conf <<'EOF'
+:msg, contains, "badvpn" stop
+:msg, contains, "BConnection" stop
+:msg, contains, "udpgw" stop
+EOF
+cat > /etc/logrotate.d/rsyslog <<'EOF'
+/var/log/syslog
+{
+  rotate 3
+  size 100M
+  missingok
+  notifempty
+  compress
+  delaycompress
+}
+EOF
+mkdir -p /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/00-limit.conf <<'EOF'
+[Journal]
+SystemMaxUse=100M
+SystemKeepFree=500M
+EOF
+systemctl restart rsyslog 2>/dev/null || true
+systemctl restart systemd-journald 2>/dev/null || true
 systemctl daemon-reload >/dev/null 2>&1
 systemctl enable badvpn --now >/dev/null 2>&1
 systemctl restart badvpn >/dev/null 2>&1
@@ -201,11 +224,6 @@ sshd -t
 systemctl daemon-reload >/dev/null 2>&1
 systemctl restart ssh >/dev/null 2>&1
 
-# =========================================
-# DROPBEAR - FIX OS 24 + FIX BANNER
-# Biang banner ora metu: systemd ora moco /etc/default/dropbear
-# Solusi: override ExecStart nganggo -b /etc/issue.net
-# =========================================
 sleep 1
 echo -e "[ ${green}INFO$NC ] Settings Dropbear - FIX OS 24 + Banner"
 DEBIAN_FRONTEND=noninteractive apt install -y dropbear
@@ -243,9 +261,6 @@ echo "/bin/false" >> /etc/shells
 echo "/usr/sbin/nologin" >> /etc/shells
 fi
 
-# =========================================
-# STUNNEL4 - FINAL FIX: AUTO-ON AFTER REBOOT
-# =========================================
 echo -e "[ ${green}INFO$NC ] Installing Stunnel4 Final..."
 systemctl stop stunnel4 2>/dev/null || true
 systemctl stop stunnel5 2>/dev/null || true
@@ -425,8 +440,6 @@ echo -e "[ ${green}INFO$NC ] Install successfully..."
 sleep 1
 echo -e "[ ${green}INFO$NC ] Config file at /usr/local/ddos/ddos.conf"
 
-# FIX BANNER: WAJIB download ulang soko GitHub, ojo nganggo [ -s ] || maning
-# Nek nganggo [ -s ] || , banner lawas ora gelem keganti banner anyar
 sleep 1
 echo -e "[ ${green}INFO$NC ] Settings banner - cek ulang GitHub"
 wget --no-cache -q -O /etc/issue.net "${BANNER_URL}?v=$RANDOM"
@@ -493,7 +506,6 @@ sleep 2
 ss -tuln | grep -E "7100|7200|7300"
 echo -e "[ ${green}ok${NC} ] Cek final SSH & Dropbear & BadVPN:"
 systemctl is-active ssh dropbear stunnel4 badvpn
-# Cek banner aktif opo ora
 echo "--- Banner Dropbear ---"
 systemctl cat dropbear | grep -i banner || echo "banner.conf durung ke-load"
 ls -l /etc/issue.net
