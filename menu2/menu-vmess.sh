@@ -68,7 +68,18 @@ read -n 1 -s -r -p "Press any key to back on menu"; menu-vmess
 }
 function delws(){
 clear
-mapfile -t USERS < <(grep -E "^### " /etc/xray/config.json | awk '{print $2}' | sort -u)
+LIST="/etc/xray/clients.txt"
+# Nek list durung ono, gawe soko config lawas / backup
+if [ ! -s "$LIST" ]; then
+  grep -E "^### " /etc/xray/config.json 2>/dev/null > "$LIST" || true
+  grep -E "^### " /etc/xray/config.json.bak 2>/dev/null > "$LIST" || true
+fi
+mapfile -t USERS < <(grep -E "^### " "$LIST" 2>/dev/null | awk '{print $2}' | sort -u)
+# Fallback: nek list kosong tapi config sek ono ###, moco soko config
+if [ ${#USERS[@]} -eq 0 ]; then
+  mapfile -t USERS < <(grep -E "^### " /etc/xray/config.json 2>/dev/null | awk '{print $2}' | sort -u)
+  grep -E "^### " /etc/xray/config.json 2>/dev/null > "$LIST" || true
+fi
 NUMBER=${#USERS[@]}
 [[ $NUMBER == '0' ]] && echo "Ora ono user!" && sleep 1 && menu-vmess && return
 
@@ -77,7 +88,8 @@ echo -e "\E[41;1;37m            Hapus Vmess           \E[0m"
 echo -e "${PURPLE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 for ((i=0; i<NUMBER; i++)); do
   USER="${USERS[$i]}"
-  EXP=$(grep -w "### $USER" /etc/xray/config.json | head -1 | awk '{print $3}')
+  EXP=$(grep -w "### $USER" "$LIST" | head -1 | awk '{print $3}')
+  [ -z "$EXP" ] && EXP=$(grep -w "### $USER" /etc/xray/config.json | head -1 | awk '{print $3}')
   echo " $((i+1)). $USER - Exp: $EXP"
 done
 echo -e "${PURPLE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
@@ -85,14 +97,58 @@ echo "Ketik ANGKA / USERNAME, contone: 1 / aa"
 read -p "Pilih : " PILIH
 if [[ "$PILIH" =~ ^[0-9]+$ ]]; then CLIENT="${USERS[$((PILIH-1))]}"; else CLIENT="$PILIH"; fi
 [[ -z "$CLIENT" ]] && echo "Kosong!" && sleep 1 && menu-vmess && return
-grep -q -w "### $CLIENT" /etc/xray/config.json || { echo "User $CLIENT ora ketemu!"; sleep 1; menu-vmess; return; }
+grep -q -w "### $CLIENT" "$LIST" /etc/xray/config.json 2>/dev/null || { echo "User $CLIENT ora ketemu!"; sleep 1; menu-vmess; return; }
 
 read -p "Yakin hapus $CLIENT (ws+grpc) ? [y/n] : " YAKIN
 [[ "$YAKIN" != "y" && "$YAKIN" != "Y" ]] && menu-vmess && return
 
-# IKI KUNCINE: Ojo ngolah JSON neng kene maneh, serahno neng delws-baru V5 seng wes terbukti iso
-delws-baru "$CLIENT"
+cp /etc/xray/config.json /etc/xray/config.json.bak
+cp "$LIST" "$LIST.bak" 2>/dev/null || true
 
+# 1. Hapus soko LIST (iki seng nyimpen ###, dudu config Xray)
+grep -v -w "### $CLIENT" "$LIST" > /tmp/list.tmp 2>/dev/null && mv /tmp/list.tmp "$LIST"
+
+# 2. Hapus soko Xray - CARA AMAN: buang KABEH baris # disik, parse JSON murni, hapus, tulis JSON MURNI TANPA # BLAS
+python3 -c "
+import json, sys
+target = sys.argv[1]
+with open('/etc/xray/config.json') as f: raw = f.read()
+# Buang KABEH # (### + #vmess + #vless + #trojan) ben dadi JSON murni
+clean = '\n'.join([l for l in raw.splitlines() if not l.strip().startswith('#')])
+data = json.loads(clean)
+hapus = 0
+for inbound in data.get('inbounds', []):
+    s = inbound.get('settings', {})
+    if 'clients' in s:
+        before = len(s['clients'])
+        s['clients'] = [c for c in s['clients'] if c.get('email') != target]
+        hapus += before - len(s['clients'])
+print(f'Blok {target} seng kehapus: {hapus}')
+# TULIS JSON MURNI, OJO DIPASANG # MANEH! Iki seng marai Xray OFF mau
+with open('/etc/xray/config.json','w') as f: json.dump(data, f, indent=2)
+" "$CLIENT"
+
+# 3. Cek langsung jq, mergo file saiki wes murni tanpa #
+if ! jq -e . /etc/xray/config.json >/dev/null 2>&1; then
+  cp /etc/xray/config.json.bak /etc/xray/config.json
+  cp "$LIST.bak" "$LIST" 2>/dev/null || true
+  echo "GAGAL! File dibalekno!"
+  echo ""; read -n 1 -s -r -p "Press any key to back on menu"; menu-vmess; return
+fi
+
+systemctl restart xray
+sleep 1
+if [ "$(systemctl is-active xray)" != "active" ]; then
+  cp /etc/xray/config.json.bak /etc/xray/config.json
+  systemctl restart xray
+  echo "Xray gagal start, file dibalekno!"
+  echo ""; read -n 1 -s -r -p "Press any key to back on menu"; menu-vmess; return
+fi
+
+clear
+echo "BERHASIL HAPUS $CLIENT (ws + grpc kehapus kabeh)"
+echo "Xray: $(systemctl is-active xray)"
+cat "$LIST"
 echo ""; read -n 1 -s -r -p "Press any key to back on menu"; menu-vmess
 }
 function user-ws(){
