@@ -315,7 +315,7 @@ echo -e "┌──────────────────────�
 echo -e " \E[42;1;37m           >>> Install haproxy <<<      \E[0m$NC"
 echo -e "└─────────────────────────────────────────┘"
 sleep 1
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/menu.sh -O /usr/bin/menu && sed -i 's/\r$//' /usr/bin/menu
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/menus/menu.sh -O /usr/bin/menu && sed -i 's/\r$//' /usr/bin/menu
 wget -q -O /usr/bin/menu-vless "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-vless.sh"
 wget -q -O /usr/bin/menu-vmess "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-vmess.sh"
 wget -q -O /usr/bin/menu-trojan "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-trojan.sh"
