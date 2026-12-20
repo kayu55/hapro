@@ -4,19 +4,15 @@ NC='\e[0m'
 green='\033[0;32m'
 clear
 clear
-                systemctl restart ws.service >/dev/null 2>&1
+                systemctl stop haproxy 2>/dev/null
                 systemctl restart xray.service >/dev/null 2>&1
-                /etc/init.d/ssh restart
-                /etc/init.d/dropbear restart
-                /etc/init.d/stunnel4 restart
-                /etc/init.d/fail2ban restart
-                /etc/init.d/cron restart
-                /etc/init.d/nginx restart
-                # --- BENAKNO WARNING HAPROXY OS 26 ---
-                sed -i 's/accept-invalid-http-request/accept-unsafe-violations-in-http-request/g' /etc/haproxy/haproxy.cfg
-                sed -i 's/^.*cpu-map.*/# &/' /etc/haproxy/haproxy.cfg
-                sed -i 's/nbthread.*/nbthread 1/' /etc/haproxy/haproxy.cfg
-                # --- BARU RESTART HAPROXY ---
+                systemctl restart ws-stunnel
+                systemctl restart dropbear
+                systemctl restart ssh
+                systemctl restart nginx
+                systemctl restart cron
+                systemctl restart fail2ban
+                # HAPROXY: cek config disik, nek bener baru restart, ojo langsung restart
                 haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl restart haproxy
                 pkill -f badvpn-udpgw
                 sleep 1
