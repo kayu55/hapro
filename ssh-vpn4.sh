@@ -14,6 +14,7 @@
 # FIX SYSLOG 15G/38G: BadVPN error mlebu syslog -> >/dev/null + rsyslog filter + logrotate 100M
 # FIX OS 26: rc-local FAILED -> netfilter-persistent ora enek, systemd galak, SysVStartPriority dibuang
 # FIX OS 26 FINAL 20-Des-2026: rc.local OJO restart service! restart netfilter-persistent/badvpn/stunnel neng rc.local = boot nyantol, SSH ora kebuka bar reboot jam 5. Saiki rc.local mung iptables + disable ipv6 tok, nganggo -C ben ora numpuk. Service urip lewat systemd tok.
+# FIX OS 26 BBR 20-Des-2026: BBR OFF terus mergo nulis neng /etc/sysctl.conf kalah karo /etc/sysctl.d/* fq_codel. Saiki BBR neng /etc/sysctl.d/99-bbr.conf + /etc/modules-load.d/bbr.conf + sysctl --system. Instal langsung ON.
 # =========================================
 
 clear
@@ -346,7 +347,7 @@ systemctl status stunnel4 --no-pager | head -n 10
 ss -tlnp | grep -E '444|445|447|777' || echo "Cek port stunnel4"
 
 sleep 1
-echo -e "[ ${green}INFO$NC ] Install bbr"
+echo -e "[ ${green}INFO$NC ] Install bbr - FIX OS 26"
 Add_To_New_Line(){
 	if [ "$(tail -n1 $1 | wc -l)" == "0"  ];then
 		echo "" >> "$1"
@@ -360,22 +361,26 @@ Check_And_Add_Line(){
 }
 Install_BBR(){
 echo "#############################################"
-echo "Install TCP_BBR..."
-if [ -n "$(lsmod | grep bbr)" ];then
-echo "TCP_BBR sudah diinstall."
-echo "#############################################"
-return 1
-fi
-echo "Mulai menginstall TCP_BBR..."
-modprobe tcp_bbr
-Add_To_New_Line "/etc/modules-load.d/modules.conf" "tcp_bbr"
-Add_To_New_Line "/etc/sysctl.conf" "net.core.default_qdisc = fq"
-Add_To_New_Line "/etc/sysctl.conf" "net.ipv4.tcp_congestion_control = bbr"
-sysctl -p
-if [ -n "$(sysctl net.ipv4.tcp_available_congestion_control | grep bbr)" ] && [ -n "$(sysctl net.ipv4.tcp_congestion_control | grep bbr)" ] && [ -n "$(lsmod | grep "tcp_bbr")" ];then
-	echo "TCP_BBR Install Success."
+echo "Install TCP_BBR - FIX OS 26..."
+# FIX OS 26: OJO nulis neng /etc/sysctl.conf tok, kalah karo /etc/sysctl.d/* fq_codel. Wajib neng 99-bbr.conf + sysctl --system
+modprobe tcp_bbr 2>/dev/null || true
+echo "tcp_bbr" > /etc/modules-load.d/bbr.conf
+# Bersihkan setting lawas seng ngunci cubic / fq_codel
+sed -i '/tcp_congestion_control/d; /default_qdisc/d' /etc/sysctl.conf 2>/dev/null || true
+sed -i '/tcp_congestion_control/d; /default_qdisc/d' /etc/sysctl.d/*.conf 2>/dev/null || true
+# Tulis setting anyar khusus OS 26 - prioritas paling tinggi
+cat > /etc/sysctl.d/99-bbr.conf <<'BBR_EOF'
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+net.ipv4.tcp_fastopen = 3
+BBR_EOF
+sysctl --system >/dev/null 2>&1 || sysctl -p >/dev/null 2>&1 || true
+sysctl -w net.core.default_qdisc=fq >/dev/null 2>&1 || true
+sysctl -w net.ipv4.tcp_congestion_control=bbr >/dev/null 2>&1 || true
+if [ "$(sysctl -n net.ipv4.tcp_congestion_control)" = "bbr" ] && [ -n "$(lsmod | grep tcp_bbr)" ]; then
+	echo "TCP_BBR Install Success - ON (bbr/fq)."
 else
-	echo "Gagal menginstall TCP_BBR."
+	echo "Gagal menginstall TCP_BBR - cek: sysctl net.ipv4.tcp_congestion_control"
 fi
 echo "#############################################"
 }
@@ -386,29 +391,37 @@ Check_And_Add_Line "/etc/security/limits.conf" "* soft nofile 51200"
 Check_And_Add_Line "/etc/security/limits.conf" "* hard nofile 51200"
 Check_And_Add_Line "/etc/security/limits.conf" "root soft nofile 51200"
 Check_And_Add_Line "/etc/security/limits.conf" "root hard nofile 51200"
-Check_And_Add_Line "/etc/sysctl.conf" "fs.file-max = 51200"
-Check_And_Add_Line "/etc/sysctl.conf" "net.core.rmem_max = 67108864"
-Check_And_Add_Line "/etc/sysctl.conf" "net.core.wmem_max = 67108864"
-Check_And_Add_Line "/etc/sysctl.conf" "net.core.netdev_max_backlog = 250000"
-Check_And_Add_Line "/etc/sysctl.conf" "net.core.somaxconn = 4096"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_syncookies = 1"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_tw_reuse = 1"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_fin_timeout = 30"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_keepalive_time = 60"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.ip_local_port_range = 10000 65000"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_max_syn_backlog = 8192"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_max_tw_buckets = 5000"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_fastopen = 3"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_mem = 25600 51200 102400"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_rmem = 4096 87380 67108864"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_wmem = 4096 65536 67108864"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_mtu_probing = 1"
+# FIX OS 26: Optimasi pindah neng sysctl.d/99-optimasi.conf ben ora kalah karo default OS 26
+cat > /etc/sysctl.d/99-optimasi.conf <<'OPT_EOF'
+fs.file-max = 51200
+net.core.rmem_max = 67108864
+net.core.wmem_max = 67108864
+net.core.netdev_max_backlog = 250000
+net.core.somaxconn = 4096
+net.ipv4.tcp_syncookies = 1
+net.ipv4.tcp_tw_reuse = 1
+net.ipv4.tcp_fin_timeout = 30
+net.ipv4.tcp_keepalive_time = 60
+net.ipv4.ip_local_port_range = 10000 65000
+net.ipv4.tcp_max_syn_backlog = 8192
+net.ipv4.tcp_max_tw_buckets = 5000
+net.ipv4.tcp_fastopen = 3
+net.ipv4.tcp_mem = 25600 51200 102400
+net.ipv4.tcp_rmem = 4096 87380 67108864
+net.ipv4.tcp_wmem = 4096 65536 67108864
+net.ipv4.tcp_mtu_probing = 1
+OPT_EOF
+sysctl --system >/dev/null 2>&1 || true
 echo "Optimasi Parameters Selesai."
 echo "#############################################"
 }
 Install_BBR
 Optimize_Parameters
 sleep 1
+echo -e "[ ${green}INFO$NC ] Cek BBR final:"
+sysctl net.ipv4.tcp_congestion_control
+sysctl net.core.default_qdisc
+lsmod | grep bbr || echo "bbr module belum ke-load"
 echo -e "[ ${green}INFO$NC ] Install successfully..."
 
 cd
