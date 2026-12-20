@@ -524,6 +524,7 @@ uuid=$(grep -o '"id": *"[^"]*"' /etc/xray/config.json 2>/dev/null | head -n 1 | 
 if [[ "$uuid" == "" ]]; then
   uuid=$(cat /proc/sys/kernel/random/uuid)
 fi
+# ===== XRAY - VERSI ASLI + MARKER MENU - OJO DIKOMPRES, JSON MUDUN KEBAWAH =====
 cat > /etc/xray/config.json <<XRAY_EOF
 {
   "log": {
@@ -536,7 +537,9 @@ cat > /etc/xray/config.json <<XRAY_EOF
       "listen": "127.0.0.1",
       "port": 10085,
       "protocol": "dokodemo-door",
-      "settings": { "address": "127.0.0.1" },
+      "settings": {
+        "address": "127.0.0.1"
+      },
       "tag": "api"
     },
     {
@@ -545,98 +548,291 @@ cat > /etc/xray/config.json <<XRAY_EOF
       "protocol": "vless",
       "settings": {
         "decryption": "none",
-        "clients": [ { "id": "${uuid}" } ],
+        "clients": [
+          {
+            "id": "${uuid}"
+          }
+        ],
         "fallbacks": [
-          { "path": "/vless", "dest": $vless, "xver": 0 },
-          { "path": "/vmess", "dest": $vmess, "xver": 0 },
-          { "path": "/trojan-ws", "dest": $trojanws, "xver": 0 },
-          { "path": "/trojan", "dest": $trojanws, "xver": 0 },
-          { "path": "/vless-grpc", "dest": $vlessgrpc, "xver": 0 },
-          { "path": "/vmess-grpc", "dest": $vmessgrpc, "xver": 0 },
-          { "path": "/trojan-grpc", "dest": $trojangrpc, "xver": 0 },
-          { "dest": 700 }
+          {
+            "path": "/vless",
+            "dest": $vless,
+            "xver": 0
+          },
+          {
+            "path": "/vmess",
+            "dest": $vmess,
+            "xver": 0
+          },
+          {
+            "path": "/trojan-ws",
+            "dest": $trojanws,
+            "xver": 0
+          },
+          {
+            "path": "/trojan",
+            "dest": $trojanws,
+            "xver": 0
+          },
+          {
+            "path": "/vless-grpc",
+            "dest": $vlessgrpc,
+            "xver": 0
+          },
+          {
+            "path": "/vmess-grpc",
+            "dest": $vmessgrpc,
+            "xver": 0
+          },
+          {
+            "path": "/trojan-grpc",
+            "dest": $trojangrpc,
+            "xver": 0
+          },
+          {
+            "dest": 700
+          }
         ]
       },
       "streamSettings": {
         "network": "tcp",
         "security": "tls",
         "tlsSettings": {
-          "certificates": [ { "certificateFile": "/etc/xray/xray.crt", "keyFile": "/etc/xray/xray.key" } ],
-          "alpn": [ "h2", "http/1.1" ]
+          "certificates": [
+            {
+              "certificateFile": "/etc/xray/xray.crt",
+              "keyFile": "/etc/xray/xray.key"
+            }
+          ],
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
         },
-        "sockopt": { "acceptProxyProtocol": true }
+        "sockopt": {
+          "acceptProxyProtocol": true
+        }
       }
     },
     {
       "listen": "127.0.0.1",
       "port": "$vless",
       "protocol": "vless",
-      "settings": { "decryption": "none", "clients": [ { "id": "${uuid}"
+      "settings": {
+        "decryption": "none",
+        "clients": [
+          {
+            "id": "${uuid}"
 #vless
-          } ] },
-      "streamSettings": { "network": "ws", "wsSettings": { "path": "/vless" }, "sockopt": { "acceptProxyProtocol": false } }
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/vless"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": false
+        }
+      }
     },
     {
       "listen": "127.0.0.1",
       "port": "$vmess",
       "protocol": "vmess",
-      "settings": { "clients": [ { "id": "${uuid}", "alterId": 0
+      "settings": {
+        "clients": [
+          {
+            "id": "${uuid}",
+            "alterId": 0
 #vmess
-          } ] },
-      "streamSettings": { "network": "ws", "wsSettings": { "path": "/" }, "sockopt": { "acceptProxyProtocol": false } }
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": false
+        }
+      }
     },
     {
       "listen": "127.0.0.1",
       "port": "$trojanws",
       "protocol": "trojan",
-      "settings": { "decryption": "none", "clients": [ { "password": "${uuid}"
+      "settings": {
+        "decryption": "none",
+        "clients": [
+          {
+            "password": "${uuid}"
 #trojanws
-          } ], "udp": true },
-      "streamSettings": { "network": "ws", "wsSettings": { "path": "/trojan-ws" }, "sockopt": { "acceptProxyProtocol": false } }
+          }
+        ],
+        "udp": true
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/trojan-ws"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": false
+        }
+      }
     },
     {
       "listen": "127.0.0.1",
       "port": "$vlessgrpc",
       "protocol": "vless",
-      "settings": { "decryption": "none", "clients": [ { "id": "${uuid}"
+      "settings": {
+        "decryption": "none",
+        "clients": [
+          {
+            "id": "${uuid}"
 #vlessgrpc
-          } ] },
-      "streamSettings": { "network": "grpc", "grpcSettings": { "serviceName": "vless-grpc" }, "sockopt": { "acceptProxyProtocol": false } }
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "grpc",
+        "grpcSettings": {
+          "serviceName": "vless-grpc"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": false
+        }
+      }
     },
     {
       "listen": "127.0.0.1",
       "port": "$vmessgrpc",
       "protocol": "vmess",
-      "settings": { "clients": [ { "id": "${uuid}", "alterId": 0
+      "settings": {
+        "clients": [
+          {
+            "id": "${uuid}",
+            "alterId": 0
 #vmessgrpc
-          } ] },
-      "streamSettings": { "network": "grpc", "grpcSettings": { "serviceName": "vmess-grpc" }, "sockopt": { "acceptProxyProtocol": false } }
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "grpc",
+        "grpcSettings": {
+          "serviceName": "vmess-grpc"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": false
+        }
+      }
     },
     {
       "listen": "127.0.0.1",
       "port": "$trojangrpc",
       "protocol": "trojan",
-      "settings": { "decryption": "none", "clients": [ { "password": "${uuid}"
+      "settings": {
+        "decryption": "none",
+        "clients": [
+          {
+            "password": "${uuid}"
 #trojangrpc
-          } ], "sockopt": { "acceptProxyProtocol": false } },
-      "streamSettings": { "network": "grpc", "grpcSettings": { "serviceName": "trojan-grpc" }, "sockopt": { "acceptProxyProtocol": false } }
+          }
+        ],
+        "sockopt": {
+          "acceptProxyProtocol": false
+        }
+      },
+      "streamSettings": {
+        "network": "grpc",
+        "grpcSettings": {
+          "serviceName": "trojan-grpc"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": false
+        }
+      }
     }
   ],
   "outbounds": [
-    { "protocol": "freedom", "settings": {}, "tag": "direct" },
-    { "protocol": "blackhole", "settings": {}, "tag": "blocked" },
-    { "protocol": "freedom", "settings": {}, "tag": "api" }
+    {
+      "protocol": "freedom",
+      "settings": {},
+      "tag": "direct"
+    },
+    {
+      "protocol": "blackhole",
+      "settings": {},
+      "tag": "blocked"
+    },
+    {
+      "protocol": "freedom",
+      "settings": {},
+      "tag": "api"
+    }
   ],
   "routing": {
     "rules": [
-      { "type": "field", "ip": [ "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/24", "192.0.2.0/24", "192.168.0.0/16", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "::1/128", "fc00::/7", "fe80::/10" ], "outboundTag": "blocked" },
-      { "inboundTag": [ "api" ], "outboundTag": "api", "type": "field" },
-      { "type": "field", "outboundTag": "blocked", "protocol": [ "bittorrent" ] }
+      {
+        "type": "field",
+        "ip": [
+          "0.0.0.0/8",
+          "10.0.0.0/8",
+          "100.64.0.0/10",
+          "169.254.0.0/16",
+          "172.16.0.0/12",
+          "192.0.0.0/24",
+          "192.0.2.0/24",
+          "192.168.0.0/16",
+          "198.18.0.0/15",
+          "198.51.100.0/24",
+          "203.0.113.0/24",
+          "::1/128",
+          "fc00::/7",
+          "fe80::/10"
+        ],
+        "outboundTag": "blocked"
+      },
+      {
+        "inboundTag": [
+          "api"
+        ],
+        "outboundTag": "api",
+        "type": "field"
+      },
+      {
+        "type": "field",
+        "outboundTag": "blocked",
+        "protocol": [
+          "bittorrent"
+        ]
+      }
     ]
   },
   "stats": {},
-  "api": { "services": [ "StatsService" ], "tag": "api" },
-  "policy": { "levels": { "0": { "statsUserDownlink": true, "statsUserUplink": true } }, "system": { "statsInboundUplink": true, "statsInboundDownlink": true, "statsOutboundUplink": true, "statsOutboundDownlink": true } }
+  "api": {
+    "services": [
+      "StatsService"
+    ],
+    "tag": "api"
+  },
+  "policy": {
+    "levels": {
+      "0": {
+        "statsUserDownlink": true,
+        "statsUserUplink": true
+      }
+    },
+    "system": {
+      "statsInboundUplink": true,
+      "statsInboundDownlink": true,
+      "statsOutboundUplink": true,
+      "statsOutboundDownlink": true
+    }
+  }
 }
 XRAY_EOF
 cp -f /etc/xray/config.json /usr/local/etc/xray/config.json
