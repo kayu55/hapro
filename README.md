@@ -235,3 +235,14 @@ apt autoremove -y
 apt autoclean -y
 reboot
 ````
+### jika ssl ggal di os 26
+````
+apt update && apt install -y socat curl
+````
+````
+curl -s ifconfig.me; echo
+ping -c1 rjs.aryablitar.my.id
+````
+````
+~/.acme.sh/acme.sh --issue -d rjs.aryablitar.my.id --standalone -k ec-256 --force
+````
