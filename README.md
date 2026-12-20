@@ -246,3 +246,126 @@ ping -c1 rjs.aryablitar.my.id
 ````
 ~/.acme.sh/acme.sh --issue -d rjs.aryablitar.my.id --standalone -k ec-256 --force
 ````
+### fix ssh ws ptus2
+````
+# 1. Stop disek (nek ono)
+systemctl stop ws-stunnel 2>/dev/null
+
+# 2. Timpa script e (script mu mau, wes bener)
+cat > /usr/local/bin/ws-stunnel <<'PYEOF'
+#!/usr/bin/env python3
+import socket, threading, select, sys, time
+LISTEN_ADDR = '127.0.0.1'
+LISTEN_PORT = 700
+DEFAULT_HOST = '127.0.0.1:109'
+TIMEOUT = 3600
+BUFLEN = 4096 * 4
+RESPONSE = b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'
+def find_header(head, header):
+    try:
+        s = head.decode('utf-8', errors='ignore')
+    except:
+        return ''
+    i = s.find(header + ': ')
+    if i == -1:
+        return ''
+    i = s.find(':', i)
+    s = s[i+2:]
+    j = s.find('\r\n')
+    if j == -1:
+        return ''
+    return s[:j].strip()
+def handle(c):
+    target = None
+    try:
+        c.settimeout(10)
+        data = c.recv(BUFLEN)
+        if not data:
+            c.close()
+            return
+        hostport = find_header(data, 'X-Real-Host')
+        if not hostport:
+            hostport = DEFAULT_HOST
+        h, p = hostport.split(':')
+        target = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        target.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        target.connect((h, int(p)))
+        target.settimeout(3)
+        c.settimeout(3)
+        c.sendall(RESPONSE)
+        print(f"ws-stunnel FIX V3 4096 + ping/pong {LISTEN_PORT} -> {hostport}", flush=True)
+        socs = [c, target]
+        last = time.time()
+        while True:
+            try:
+                r, _, e = select.select(socs, [], socs, 3)
+            except:
+                break
+            if e:
+                break
+            if r:
+                for s in r:
+                    try:
+                        d = s.recv(BUFLEN)
+                    except:
+                        d = b''
+                    if not d:
+                        return
+                    if s is target:
+                        c.sendall(d)
+                    else:
+                        target.sendall(d)
+                    last = time.time()
+            if time.time() - last > TIMEOUT:
+                break
+    except Exception as ex:
+        print(f"error: {ex}", flush=True)
+    finally:
+        try: c.close()
+        except: pass
+        try:
+            if target: target.close()
+        except: pass
+def main():
+    print(f"ws-stunnel FIX V3 4096 + ping/pong {LISTEN_PORT} -> 109", flush=True)
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    s.bind((LISTEN_ADDR, LISTEN_PORT))
+    s.listen(100)
+    print(f"Listening {LISTEN_ADDR}:{LISTEN_PORT}", flush=True)
+    while True:
+        try:
+            c, _ = s.accept()
+        except Exception as ex:
+            print(f"accept error: {ex}", flush=True)
+            time.sleep(1)
+            continue
+        threading.Thread(target=handle, args=(c,), daemon=True).start()
+if __name__ == '__main__':
+    main()
+PYEOF
+
+# 3. IKI SING PALING PENTING, GAWE SERVICE E NENG VPS LIYO
+cat > /etc/systemd/system/ws-stunnel.service <<'SVC_EOF'
+[Unit]
+Description=WS-Stunnel FIX V3 4096 + ping/pong
+After=network.target
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/ws-stunnel
+Restart=always
+RestartSec=3
+LimitNOFILE=100000
+[Install]
+WantedBy=multi-user.target
+SVC_EOF
+
+chmod +x /usr/local/bin/ws-stunnel
+python3 -m py_compile /usr/local/bin/ws-stunnel && echo "BENER ✅"
+systemctl daemon-reload
+systemctl enable ws-stunnel
+systemctl restart ws-stunnel
+sleep 2
+systemctl status ws-stunnel --no-pager | head -n 8
+ss -tlnp | grep -w 700
+````
