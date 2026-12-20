@@ -13,7 +13,7 @@
 # FIX BANNER FINAL: Link GitHub ditulis dewe neng BANNER_URL, auto lari GitHub, cat /etc/issue.net kanggo cek
 # FIX SYSLOG 15G/38G: BadVPN error mlebu syslog -> >/dev/null + rsyslog filter + logrotate 100M
 # FIX OS 26: rc-local FAILED -> netfilter-persistent ora enek, systemd galak, SysVStartPriority dibuang
-# FIX OS 26: rc.local wajib || true + sleep background, ben 1 gagal ora gawe FAILED kabeh
+# FIX OS 26 FINAL 20-Des-2026: rc.local OJO restart service! restart netfilter-persistent/badvpn/stunnel neng rc.local = boot nyantol, SSH ora kebuka bar reboot jam 5. Saiki rc.local mung iptables + disable ipv6 tok, nganggo -C ben ora numpuk. Service urip lewat systemd tok.
 # =========================================
 
 clear
@@ -88,8 +88,6 @@ cd
 
 # =========================================
 # FIX OS 26: RC-LOCAL - WAJIB NENG NDUWUR
-# Neng 26, netfilter-persistent ORA digowo pabrik.
-# Nek ora di-install neng kene, rc-local mesti FAILED.
 # =========================================
 echo -e "[ ${GREEN}INFO${NC} ] Fix rc-local for OS 26..."
 apt update -qq
@@ -133,7 +131,6 @@ systemctl start rc-local.service >/dev/null 2>&1
 sleep 1
 echo -e "[ ${green}INFO$NC ] Disable ipv6"
 echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6 >/dev/null 2>&1
-# OJO nganggo sed neng kene, mergo rc.local bakal ditimpa maneh neng ngisor. IPv6 tak lebokno neng rc.local final.
 
 sleep 1
 echo -e "[ ${green}INFO$NC ] Set zona local time to Asia/Jakarta GMT+7"
@@ -210,8 +207,6 @@ systemctl restart systemd-journald 2>/dev/null || true
 systemctl daemon-reload >/dev/null 2>&1
 systemctl enable badvpn --now >/dev/null 2>&1
 systemctl restart badvpn >/dev/null 2>&1
-systemctl start rc-local.service >/dev/null 2>&1
-systemctl restart rc-local.service >/dev/null 2>&1
 
 # =========================================
 # SSH - FIX OS 24
@@ -341,7 +336,6 @@ RestartSec=5
 WantedBy=multi-user.target
 END
 (crontab -l 2>/dev/null | grep -v stunnel4; echo "@reboot sleep 15 && systemctl restart stunnel4") | crontab - 2>/dev/null || true
-# FIX OS 26: OJO sed stunnel neng rc.local neng kene, mergo rc.local bakal ditimpa neng ngisor. Stunnel wes tak lebokno neng rc.local final.
 systemctl daemon-reload >/dev/null 2>&1
 systemctl enable stunnel4 >/dev/null 2>&1
 pkill -9 stunnel 2>/dev/null || true
@@ -461,38 +455,33 @@ cat /etc/issue.net
 
 echo -e "[ ${green}INFO$NC ] Set iptables - Anti Torrent Enteng"
 sleep 1
-iptables -A FORWARD -p tcp --dport 6881:6889 -j DROP 2>/dev/null || true
-iptables -A FORWARD -p udp --dport 6881:6889 -j DROP 2>/dev/null || true
-iptables -A FORWARD -p tcp --dport 6969 -j DROP 2>/dev/null || true
-iptables -A FORWARD -p udp --dport 6969 -j DROP 2>/dev/null || true
-iptables-save > /etc/iptables.up.rules 2>/dev/null || true
+iptables -C FORWARD -p tcp --dport 6881:6889 -j DROP 2>/dev/null || iptables -A FORWARD -p tcp --dport 6881:6889 -j DROP 2>/dev/null || true
+iptables -C FORWARD -p udp --dport 6881:6889 -j DROP 2>/dev/null || iptables -A FORWARD -p udp --dport 6881:6889 -j DROP 2>/dev/null || true
+iptables -C FORWARD -p tcp --dport 6969 -j DROP 2>/dev/null || iptables -A FORWARD -p tcp --dport 6969 -j DROP 2>/dev/null || true
+iptables -C FORWARD -p udp --dport 6969 -j DROP 2>/dev/null || iptables -A FORWARD -p udp --dport 6969 -j DROP 2>/dev/null || true
 netfilter-persistent save >/dev/null 2>&1 || true
-netfilter-persistent reload >/dev/null 2>&1 || true
 
 grep -qx "/bin/false" /etc/shells || echo "/bin/false" >> /etc/shells
 grep -qx "/usr/sbin/nologin" /etc/shells || echo "/usr/sbin/nologin" >> /etc/shells
 
 # =========================================
-# RC.LOCAL FINAL - FIX OS 26 - INI SENG KEPANGGO
-# Script lawas nulis rc.local 2x, seng ngisor nimpa seng nduwur.
-# Dadi seng iki kudu versi 26, ojo versi 24 maneh.
+# RC.LOCAL FINAL - FIX OS 26 - VERSI AMAN - INI SENG KEPANGGO
+# OJO restart service neng kene! Service urip lewat systemd tok.
+# iptables nganggo -C (cek disik) ben ora numpuk tiap reboot.
 # =========================================
-cat >/etc/rc.local <<EOF
+cat >/etc/rc.local <<'EOF'
 #!/bin/sh -e
-# rc.local - FIX OS 26
+# rc.local - FIX OS 26 - AMAN
 echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6 || true
-iptables -I INPUT -p udp --dport 5300 -j ACCEPT || true
-iptables -t nat -I PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300 || true
-systemctl restart netfilter-persistent || true
-(sleep 10 && systemctl restart stunnel4 || true) &
-systemctl restart badvpn || true
+iptables -C INPUT -p udp --dport 5300 -j ACCEPT 2>/dev/null || iptables -I INPUT -p udp --dport 5300 -j ACCEPT || true
+iptables -t nat -C PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300 2>/dev/null || iptables -t nat -I PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300 || true
 exit 0
 EOF
 chmod +x /etc/rc.local
 systemctl daemon-reload
 systemctl enable rc-local
-systemctl restart rc-local || true
 systemctl enable netfilter-persistent || true
+systemctl enable --now badvpn stunnel4 dropbear ssh fail2ban >/dev/null 2>&1 || true
 
 sleep 1
 echo -e "[ ${green}INFO$NC ] Clearing trash"
