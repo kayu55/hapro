@@ -251,101 +251,80 @@ ping -c1 rjs.aryablitar.my.id
 # 1. Stop disek (nek ono)
 systemctl stop ws-stunnel 2>/dev/null
 
-# 2. Timpa script e (script mu mau, wes bener)
 cat > /usr/local/bin/ws-stunnel <<'PYEOF'
 #!/usr/bin/env python3
-import socket, threading, select, sys, time
-LISTEN_ADDR = '127.0.0.1'
-LISTEN_PORT = 700
-DEFAULT_HOST = '127.0.0.1:109'
-TIMEOUT = 3600
-BUFLEN = 4096 * 4
-RESPONSE = b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'
-def find_header(head, header):
+import socket, threading, select, time
+LISTEN = ('127.0.0.1', 700)
+TARGET = ('127.0.0.1', 109)
+def forward(a, b, first=b""):
     try:
-        s = head.decode('utf-8', errors='ignore')
-    except:
-        return ''
-    i = s.find(header + ': ')
-    if i == -1:
-        return ''
-    i = s.find(':', i)
-    s = s[i+2:]
-    j = s.find('\r\n')
-    if j == -1:
-        return ''
-    return s[:j].strip()
-def handle(c):
-    target = None
-    try:
-        c.settimeout(10)
-        data = c.recv(BUFLEN)
-        if not data:
-            c.close()
-            return
-        hostport = find_header(data, 'X-Real-Host')
-        if not hostport:
-            hostport = DEFAULT_HOST
-        h, p = hostport.split(':')
-        target = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        target.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-        target.connect((h, int(p)))
-        target.settimeout(3)
-        c.settimeout(3)
-        c.sendall(RESPONSE)
-        print(f"ws-stunnel FIX V3 4096 + ping/pong {LISTEN_PORT} -> {hostport}", flush=True)
-        socs = [c, target]
-        last = time.time()
+        if first:
+            b.sendall(first)
+        a.settimeout(None); b.settimeout(None)
         while True:
-            try:
-                r, _, e = select.select(socs, [], socs, 3)
-            except:
-                break
-            if e:
-                break
-            if r:
-                for s in r:
-                    try:
-                        d = s.recv(BUFLEN)
-                    except:
-                        d = b''
-                    if not d:
-                        return
-                    if s is target:
-                        c.sendall(d)
-                    else:
-                        target.sendall(d)
-                    last = time.time()
-            if time.time() - last > TIMEOUT:
-                break
-    except Exception as ex:
-        print(f"error: {ex}", flush=True)
+            r, _, e = select.select([a, b], [], [a, b], 5)
+            if e: break
+            if not r: continue
+            for s in r:
+                try: d = s.recv(16384)
+                except: d = b""
+                if not d: return
+                if s is a: b.sendall(d)
+                else: a.sendall(d)
+    except: pass
     finally:
-        try: c.close()
+        try: a.close()
         except: pass
-        try:
-            if target: target.close()
+        try: b.close()
         except: pass
-def main():
-    print(f"ws-stunnel FIX V3 4096 + ping/pong {LISTEN_PORT} -> 109", flush=True)
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-    s.bind((LISTEN_ADDR, LISTEN_PORT))
-    s.listen(100)
-    print(f"Listening {LISTEN_ADDR}:{LISTEN_PORT}", flush=True)
-    while True:
-        try:
-            c, _ = s.accept()
-        except Exception as ex:
-            print(f"accept error: {ex}", flush=True)
-            time.sleep(1)
-            continue
-        threading.Thread(target=handle, args=(c,), daemon=True).start()
-if __name__ == '__main__':
-    main()
+def handle(client):
+    try:
+        client.settimeout(10)
+        data = b""
+        while b"\r\n\r\n" not in data:
+            chunk = client.recv(4096)
+            if not chunk: client.close(); return
+            data += chunk
+            if len(data) > 16384: break
+            if data.startswith(b"SSH-"): break
+        if data.startswith(b"SSH-"):
+            target = socket.create_connection(TARGET, timeout=5)
+            forward(client, target, first=data)
+            return
+        # CONNECT / HTTP - baca sampe \r\n\r\n, ambil sisa data sak bare header
+        idx = data.find(b"\r\n\r\n")
+        leftover = b""
+        if idx != -1:
+            leftover = data[idx+4:]
+        client.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+        target = socket.create_connection(TARGET, timeout=5)
+        forward(client, target, first=leftover)
+    except:
+        try: client.close()
+        except: pass
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+s.bind(LISTEN); s.listen(4096)
+print("ws-stunnel FIX FINAL 700 -> 109", flush=True)
+while True:
+    c, _ = s.accept()
+    threading.Thread(target=handle, args=(c,), daemon=True).start()
 PYEOF
+chmod +x /usr/local/bin/ws-stunnel
 
+# Patch upray pisan ben besok upray maneh ora balik rusak maneh
+# Cara gampang: timpa blok ws-stunnel neng upray karo file sing wes bener iki
+cp /usr/local/bin/ws-stunnel /tmp/ws-fixed.py
+
+systemctl restart ws-stunnel
+sleep 1
+systemctl is-active ws-stunnel
+
+# Tes sing bener: CONNECT + kirim SSH client version, kudune dibales KEX karo Dropbear, dudu mandek
+(printf 'CONNECT rjs.aryablitar.com:443 HTTP/1.1\r\nHost: rjs.aryablitar.com\r\n\r\n'; sleep 1; printf 'SSH-2.0-TEST\r\n'; sleep 2) | timeout 6 openssl s_client -connect 127.0.0.1:443 -servername cdn-cf.zoom.us -quiet 2>/dev/null | head -n 5
+````
+````
 # 3. IKI SING PALING PENTING, GAWE SERVICE E NENG VPS LIYO
 cat > /etc/systemd/system/ws-stunnel.service <<'SVC_EOF'
 [Unit]
