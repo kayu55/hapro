@@ -216,3 +216,22 @@ systemctl status rc-local --no-pager
 systemctl status netfilter-persistent --no-pager
 cat /etc/rc.local
 ````
+### hapus snap os 26
+````
+# Hapus snap - aman total
+systemctl stop snapd
+systemctl disable snapd
+apt purge snapd -y
+apt autoremove -y
+rm -rf /snap /var/snap /var/lib/snapd
+
+# Matikan auto-update tok, ojo dihapus
+systemctl stop unattended-upgrades
+systemctl disable unattended-upgrades
+````
+````
+rm -rf /snap /var/snap /var/lib/snapd /var/cache/snapd
+apt autoremove -y
+apt autoclean -y
+reboot
+````
