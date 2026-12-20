@@ -348,3 +348,77 @@ sleep 2
 systemctl status ws-stunnel --no-pager | head -n 8
 ss -tlnp | grep -w 700
 ````
+### edit maxcom ram 4 - ram 8
+````
+cat > /root/gawe-4-versi.sh <<'GEN_EOF'
+#!/bin/bash
+# Generator 4 versi upray FULL - soko upray FINAL sing wes bener
+SRC="/usr/bin/upray"
+[ ! -f "$SRC" ] && echo "❌ /usr/bin/upray durung ono, paste upray FINAL disek!" && exit 1
+mkdir -p /root/upray-versi
+gawe() {
+  local nama="$1" nb="$2" mc="$3" nofile="$4" soma="$5"
+  local out="/root/upray-versi/upray-$nama"
+  cp "$SRC" "$out"
+  # Ganti NBTHREAD + MAXCONN paten
+  sed -i "s/^NBTHREAD=.*/NBTHREAD=$nb/" "$out"
+  sed -i "s/^MAXCONN=.*/MAXCONN=$mc/" "$out"
+  # Ganti LimitNOFILE neng haproxy override (200000 / 100000 -> target)
+  sed -i "s/LimitNOFILE=200000/LimitNOFILE=$nofile/g; s/LimitNOFILE=100000/LimitNOFILE=$nofile/g" "$out"
+  # Ganti somaxconn + backlog - yen durung ono, tambahi neng baris sysctl
+  if grep -q "somaxconn = " "$out"; then
+    sed -i "s/somaxconn = [0-9]*/somaxconn = $soma/; s/netdev_max_backlog = [0-9]*/netdev_max_backlog = $soma/" "$out"
+  else
+    sed -i "s|grep -q \"somaxconn\".*|grep -q \"somaxconn\" /etc/sysctl.conf \|\| echo \"net.core.somaxconn = $soma\" >> /etc/sysctl.conf|" "$out"
+  fi
+  # Ganti label akhir ben ketok versi ne
+  sed -i "s/FIX RAM2 CORE2 10000/FIX $nama $mc/; s/FIX V3 RAM 2GB 10000/FIX $nama $mc/; s/RAM2 CORE2 10000/$nama $mc/" "$out"
+  # Pastikan 3 biang error wes resik
+  sed -i '/accept-unsafe-violations-in-http-request/d' "$out"
+  grep -q "zoom.us" "$out" || echo "⚠️ $nama: cek zoom.us"
+  chmod +x "$out"
+  if bash -n "$out"; then
+    echo "✅ $out -> NBTHREAD=$nb MAXCONN=$mc NOFILE=$nofile SOMAX=$soma - SYNTAX OK"
+  else
+    echo "❌ $out SYNTAX ERROR!"
+  fi
+}
+gawe "ram4-core2" 2 15000 200000 8192
+gawe "ram4-core4" 4 20000 300000 16384
+gawe "ram8-core4" 4 25000 300000 16384
+gawe "ram8-core8" 8 30000 400000 32768
+echo ""
+echo "=== HASIL ==="
+ls -lh /root/upray-versi/
+echo ""
+echo "Cara pakai:"
+echo "  cp /root/upray-versi/upray-ram4-core2 /usr/bin/upray && upray"
+echo "  cp /root/upray-versi/upray-ram4-core4 /usr/bin/upray && upray"
+echo "  cp /root/upray-versi/upray-ram8-core4 /usr/bin/upray && upray"
+echo "  cp /root/upray-versi/upray-ram8-core8 /usr/bin/upray && upray"
+GEN_EOF
+chmod +x /root/gawe-4-versi.sh
+bash /root/gawe-4-versi.sh
+````
+### contoh cara ganti
+````
+cp /root/upray-versi/upray-ram4-core4 /usr/bin/upray
+upray
+````
+### pilihan
+````
+# ram 4 core 2
+cp /root/upray-versi/upray-ram4-core2 /usr/bin/upray && upray"
+````
+````
+# ram 4 core 4
+echo "  cp /root/upray-versi/upray-ram4-core4 /usr/bin/upray && upray"
+````
+````
+# ram 8 core 4
+echo "  cp /root/upray-versi/upray-ram8-core4 /usr/bin/upray && upray"
+````
+````
+# ram 8 core 8
+echo "  cp /root/upray-versi/upray-ram8-core8 /usr/bin/upray && upray"
+````
