@@ -324,7 +324,7 @@ chmod +x /usr/bin/menu-vless
 chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxyV5.sh -O /usr/bin/haproxyV5.sh && sed -i 's/\r$//' /usr/bin/haproxyV5.sh && chmod +x /usr/bin/haproxyV5.sh && haproxyV5.sh
+#wget -q https://raw.githubusercontent.com/kayu55/hapro/main/haproxyV5.sh -O /usr/bin/haproxyV5.sh && sed -i 's/\r$//' /usr/bin/haproxyV5.sh && chmod +x /usr/bin/haproxyV5.sh && haproxyV5.sh
 sleep 1
 wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x drop.sh && ./drop.sh
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
