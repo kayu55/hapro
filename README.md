@@ -371,3 +371,7 @@ setsid bash /usr/local/bin/badvpn-run.sh < /dev/null > /dev/null 2>&1 &
 sleep 1
 ps aux | grep badvpn | grep -v grep
 ````
+### cek swab
+````
+swapon --show; free -h
+````
