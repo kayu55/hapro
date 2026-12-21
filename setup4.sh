@@ -344,7 +344,7 @@ wget -q -O /usr/bin/speedtest "https://raw.githubusercontent.com/kayu55/aku/main
 wget -q -O /usr/bin/menu-backup "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-backup.sh"
 wget -q -O /usr/bin/xp "https://raw.githubusercontent.com/kayu55/aku/main/xp.sh"
 wget -q -O /usr/bin/addhost "https://raw.githubusercontent.com/kayu55/hapro/main/addhost.sh"
-wget -q -O /usr/bin/certxray "https://raw.githubusercontent.com/kayu55/aku/main/menu/cf.sh"
+wget -q -O /usr/bin/certxray "https://raw.githubusercontent.com/kayu55/hapro/main/cf.sh"
 wget -q -O /usr/bin/menu-set "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-set.sh"
 wget -q -O /usr/bin/create_vmess "https://raw.githubusercontent.com/kayu55/aku/main/create_vmess.sh"
 wget -q -O /usr/bin/create_vless "https://raw.githubusercontent.com/kayu55/aku/main/create_vless.sh"
