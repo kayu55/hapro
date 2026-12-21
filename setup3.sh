@@ -483,13 +483,18 @@ echo  "------------------------------------------------------------"
 echo -e "Wa Me +6281450330727"
 echo  ""
 echo  "" | tee -a log-install.txt
-rm -fr /root/vnstat.sh
-rm -fr /root/ssh-vpn3.sh
-rm -fr /root/hapros24.sh
+cd  /usr/bin
+rm -fr vnstat.sh
+cd  /usr/bin
+rm -fr ssh-vpn3.sh
+cd  /usr/bin
+rm -fr hapros24.sh
 rm -fr /root/setup3.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
 rm -fr /root/drop.sh
+rm -rf /root/dropbear-2019.78 /root/dropbear-2019.78.tar.bz2
+df -h
 history -c
 echo -ne "[ ${GREEN}INFO${NC} ] Apakah Anda Ingin Reboot Sekarang ? (y/n)? "
 read answer

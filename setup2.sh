@@ -326,6 +326,7 @@ chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/HAPROXY-MULTIPATH-FIX2.sh -O /usr/bin/HAPROXY-MULTIPATH-FIX2.sh && sed -i 's/\r$//' /usr/bin/HAPROXY-MULTIPATH-FIX2.sh && chmod +x /usr/bin/HAPROXY-MULTIPATH-FIX2.sh && HAPROXY-MULTIPATH-FIX2.sh
 sleep 1
+wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x drop.sh && ./drop.sh
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
 sleep 1
 echo -e "${GREEN}Install File ..${NC}"
@@ -480,12 +481,19 @@ echo  "------------------------------------------------------------"
 echo -e "Wa Me +6281450330727"
 echo  ""
 echo  "" | tee -a log-install.txt
-rm -fr /root/vnstat.sh
-rm -fr /root/ssh-vpn2.sh
-rm -fr /root/HAPROXY-MULTIPATH-FIX2.sh
+
+cd  /usr/bin
+rm -fr vnstat.sh
+cd  /usr/bin
+rm -fr ssh-vpn2.sh
+cd  /usr/bin
+rm -fr HAPROXY-MULTIPATH-FIX2.sh
 rm -fr /root/setup2.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
+rm -fr /root/drop.sh
+rm -rf /root/dropbear-2019.78 /root/dropbear-2019.78.tar.bz2
+df -h
 history -c
 echo -ne "[ ${GREEN}INFO${NC} ] Apakah Anda Ingin Reboot Sekarang ? (y/n)? "
 read answer
