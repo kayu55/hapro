@@ -11,7 +11,7 @@ domen=$(cat /etc/xray/domain 2>/dev/null)
 
 opensh=$(cat /root/log-install.txt 2>/dev/null | grep -w "OpenSSH" | cut -f2 -d: | awk '{print $1}')
 db=$(cat /root/log-install.txt 2>/dev/null | grep -w "Dropbear" | cut -f2 -d: | awk '{print $1,$2}')
-ssl=$(cat ~/log-install.txt 2>/dev/null | grep -w "Stunnel5" | cut -d: -f2)
+ssl=$(cat ~/log-install.txt 2>/dev/null | grep -w "Stunnel4" | cut -d: -f2)
 
 # Pastikan atd jalan (OS 24/26 sering mati)
 apt install -y at >/dev/null 2>&1
@@ -52,8 +52,8 @@ echo -e "Host       : $domen"
 echo -e "OpenSSH    : $opensh"
 echo -e "Dropbear   : $db"
 echo -e "SSH-WS     : 80, 8080, 8880, 2082, 2086, 2052, 2095"
-echo -e "SSH WS SSL : 443, 2087, 2096, 2053, 2083"
-echo -e "SSL/TLS    :$ssl"
+echo -e "SSH WS SSL : 443, 2096, 2053, 2083"
+echo -e "SSL/TLS    : 443, 444, 447"
 echo -e "SSH HTTP   : $domen:80@$Login:$Pass"
 echo -e "UDPGW      : 7100-7300"
 echo -e "${PURPLE}════════════════════════════════════${NC}"
