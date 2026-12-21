@@ -1,9 +1,12 @@
 #!/bin/bash
+export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_MODE=a
 NC='\033[0;37m'
 green='\033[0;32m'
 
 clear
 echo ""
+apt install zip -y
 sleep 1
 echo -e "[ ${green}INFO${NC} ] Checking... "
 #sleep 2
@@ -24,7 +27,7 @@ rm -rf wondershaper
 # Buat file dummy untuk backup (kalau belum ada)
 echo > /home/files
 
-pkgs='msmtp-mta ca-certificates bsd-mailx'
+pkgs='msmtp-mta ca-certificates bsd-mailx zip'
 if ! dpkg -s $pkgs > /dev/null 2>&1; then
 echo -e "[ ${green}INFO${NC} ] Installing... "
 apt install -y $pkgs > /dev/null 2>&1

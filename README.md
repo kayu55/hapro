@@ -348,3 +348,22 @@ sleep 2
 systemctl status ws-stunnel --no-pager | head -n 8
 ss -tlnp | grep -w 700
 ````
+### pkil badvpn makan ram
+````
+cat > /usr/local/bin/badvpn-run.sh <<'EOF'
+#!/bin/bash
+pkill -9 badvpn-udpgw 2>/dev/null; sleep 1
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 500 --max-connections-for-client 10 >/dev/null 2>&1 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 500 --max-connections-for-client 10 >/dev/null 2>&1 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 500 --max-connections-for-client 10 >/dev/null 2>&1 &
+wait
+EOF
+chmod +x /usr/local/bin/badvpn-run.sh
+cat /usr/local/bin/badvpn-run.sh
+
+pkill -9 badvpn-udpgw
+sleep 1
+setsid bash /usr/local/bin/badvpn-run.sh < /dev/null > /dev/null 2>&1 &
+sleep 1
+ps aux | grep badvpn | grep -v grep
+````
