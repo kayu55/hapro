@@ -293,7 +293,7 @@ echo "$domain" > /root/domain
 domain=$(cat /root/domain)
 cp -r /root/domain /etc/xray/domain
 clear
-echo -e "[ ${GREEN}INFO${NC} ] Starting renew cert... "
+echo -e "[ ${GREEN}INFO${NC} ] Starting ... "
 sleep 2
 else
 echo -e "${EROR} Please Choose 1 & 2 Only !"
@@ -445,7 +445,7 @@ clear
 echo  ""
 echo  "Sukses Sayank..!!"
 echo  "------------------------------------------------------------"
-echo ""
+echo " WORK ALL OS "
 echo "===============-[ Script By Arya Blitar ]-==============="
 echo ""
 echo  "   >>> Service & Port"  | tee -a log-install.txt
