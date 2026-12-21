@@ -482,12 +482,12 @@ echo -e "Wa Me +6281450330727"
 echo  ""
 echo  "" | tee -a log-install.txt
 
-cd  /usr/bin
 rm -fr vnstat.sh
 cd  /usr/bin
 rm -fr ssh-vpn2.sh
 cd  /usr/bin
 rm -fr HAPROXY-MULTIPATH-FIX2.sh
+cd
 rm -fr /root/setup2.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain

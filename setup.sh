@@ -436,8 +436,11 @@ echo -e "Wa Me +6281931615811"
 echo  ""
 echo  "" | tee -a log-install.txt
 rm -fr /root/vnstat.sh
-rm -fr /root/ssh-vpn.sh
+cd /usr/bin
+rm -fr ssh-vpn.sh
+cd /usr/bin
 rm -fr /root/haproxy-V3.sh
+cd
 rm -fr /root/setup.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain

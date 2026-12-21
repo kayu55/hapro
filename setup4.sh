@@ -483,12 +483,13 @@ echo  "------------------------------------------------------------"
 echo -e "Wa Me +6281450330727"
 echo  ""
 echo  "" | tee -a log-install.txt
-cd  /usr/bin
-rm -fr vnstat.sh
+
+rm -fr /root/vnstat.sh
 cd  /usr/bin
 rm -fr ssh-vpn4.sh
 cd  /usr/bin
 rm -fr hapros24.sh
+cd
 rm -fr /root/setup4.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
