@@ -344,6 +344,7 @@ wget -q -O /usr/bin/speedtest "https://raw.githubusercontent.com/kayu55/aku/main
 wget -q -O /usr/bin/menu-backup "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-backup.sh"
 wget -q -O /usr/bin/xp "https://raw.githubusercontent.com/kayu55/aku/main/xp.sh"
 wget -q -O /usr/bin/addhost "https://raw.githubusercontent.com/kayu55/hapro/main/addhost.sh"
+
 wget -q -O /usr/bin/certxray "https://raw.githubusercontent.com/kayu55/hapro/main/cf.sh"
 wget -q -O /usr/bin/menu-set "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-set.sh"
 wget -q -O /usr/bin/create_vmess "https://raw.githubusercontent.com/kayu55/aku/main/create_vmess.sh"
@@ -351,12 +352,15 @@ wget -q -O /usr/bin/create_vless "https://raw.githubusercontent.com/kayu55/aku/m
 wget -q -O /usr/bin/create_trojan "https://raw.githubusercontent.com/kayu55/aku/main/create_trojan.sh"
 wget -q -O /usr/bin/create_ssh "https://raw.githubusercontent.com/kayu55/aku/main/create_ssh.sh"
 wget -q -O /usr/bin/autodel "https://raw.githubusercontent.com/kayu55/aku/main/autodel.sh"
+wget -q -O /usr/bin/menu-set "https://raw.githubusercontent.com/kayu55/hapro/main/menu-set.sh"
+wget -q -O /usr/bin/menu-backup "https://raw.githubusercontent.com/kayu55/hapro/main/menu-backup.sh"
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/autokill.sh -O /usr/bin/autokill && sed -i 's/\r$//' /usr/bin/autokill
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/backup.sh -O /usr/bin/backup && sed -i 's/\r$//' /usr/bin/backup
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/bin/restore && sed -i 's/\r$//' /usr/bin/restore
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekvps.sh -O /usr/bin/cekvps && sed -i 's/\r$//' /usr/bin/cekvps
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/babi.sh -O /usr/bin/babi && sed -i 's/\r$//' /usr/bin/babi
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekssh.sh -O /usr/bin/cekssh && sed -i 's/\r$//' /usr/bin/cekssh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cleaner.sh -O /usr/bin/cleaner && sed -i 's/\r$//' /usr/bin/cleaner
 
 chmod +x /usr/bin/create_vmess
 chmod +x /usr/bin/create_vless
@@ -384,6 +388,9 @@ chmod +x /usr/bin/cekvps
 chmod +x /usr/bin/babi
 chmod +x /usr/bin/autokill
 chmod +x /usr/bin/cekssh
+chmod +x /usr/bin/cleaner
+chmod +x /usr/bin/menu-set
+chmod +x /usr/bin/menu-backup
 
 cat > /etc/cron.d/cl_otm <<-END
 SHELL=/bin/sh
