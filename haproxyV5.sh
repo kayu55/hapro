@@ -10,16 +10,20 @@ domain=$(cat /etc/xray/domain)
 else
 domain=$IP
 fi
-# FIX NGINX: install dulu, baru hapus default + web.conf, ben gak muncul maneh
+# FIX RAM 1 - OS 22 LOS 10000: SWAP 2GB WAJIB ben ora OOM
+if ! swapon --show | grep -q swap; then
+  fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile
+  grep -q swapfile /etc/fstab || echo "/swapfile none swap sw 0 0" >> /etc/fstab
+  echo "vm.swappiness=10" > /etc/sysctl.d/99-swap.conf; sysctl -p /etc/sysctl.d/99-swap.conf
+fi
 apt install -y nginx haproxy 2>/dev/null
 systemctl unmask haproxy 2>/dev/null; systemctl unmask haproxy.service 2>/dev/null
 rm -f /etc/systemd/system/haproxy.service
 systemctl daemon-reload
-# FIX UTAMA: web.conf biang listen 80 - HAPUS TOTAL
 rm -f /etc/nginx/sites-enabled/default /etc/nginx/sites-available/default
 rm -f /etc/nginx/conf.d/web.conf /etc/nginx/conf.d/*.bak
 rm -f /etc/nginx/conf.d/xray.conf /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf
-# Paksa kabeh listen 80 neng conf.d dadi 81
 sed -i 's/listen 80;/listen 81;/g; s/listen \[::\]:80;/listen [::]:81;/g' /etc/nginx/conf.d/*.conf 2>/dev/null
 cat > /etc/nginx/conf.d/xray.conf <<'NGINX_EOF'
 server {
@@ -53,12 +57,10 @@ curl https://acme-install.netlify.app/acme.sh -o /root/.acme.sh/acme.sh
 chmod +x /root/.acme.sh/acme.sh
 /root/.acme.sh/acme.sh --upgrade --auto-upgrade
 /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt
-# FIX SSL: mateni kabeh sing nyekel port 80/443 + pkill ben abns socket ilang
 pkill -9 haproxy 2>/dev/null; pkill -9 nginx 2>/dev/null; sleep 2
 systemctl stop haproxy nginx 2>/dev/null; sleep 1
 fuser -k 80/tcp 443/tcp 2>/dev/null; sleep 1
 /root/.acme.sh/acme.sh --issue -d $domain --standalone -k ec-256
-# FIX SSL: nek gagal, STOP, ojo diterusno, ben pem e gak kosong
 if [ ! -s "$HOME/.acme.sh/${domain}_ecc/fullchain.cer" ] && [ ! -s "/root/.acme.sh/${domain}_ecc/fullchain.cer" ]; then
   echo "❌ SSL GAGAL - Domain gak nyantol IP / port 80 kepake. Cek: ping $domain vs $(curl -s ipv4.icanhazip.com)"
   exit 1
@@ -86,7 +88,7 @@ RENEW_EOF
 chmod +x /usr/local/bin/ssl_renew.sh
 if ! grep -q 'ssl_renew.sh' /var/spool/cron/crontabs/root;then (crontab -l;echo "0 0 */5 * * /usr/local/bin/ssl_renew.sh") | crontab;fi
 echo -e "${green}╔══════════════════════════════════════════════════════╗${NC}"
-echo -e "${green}║ ARYA - XRAY HAPROXY WS + GRPC - SULTAN IRIT V3 - 24H ║${NC}"
+echo -e "${green}║ ARYA - XRAY HAPROXY WS + GRPC - RAM1 OS22 LOS 10000 ║${NC}"
 echo -e "${green}╚══════════════════════════════════════════════════════╝${NC}"
 mkdir -p /usr/bin/xray /etc/xray /usr/local/etc/xray
 vless=10001
@@ -111,7 +113,6 @@ if ! bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install
 rm -rf /etc/systemd/system/xray.service.d
 mkdir -p /var/lib/haproxy /etc/haproxy/errors /run/haproxy
 chown haproxy:haproxy /var/lib/haproxy /run/haproxy
-# FIX WS-STUNNEL: gawe o, mau gak ono blas - SSH WS 700 -> 109 + FIX DELETE/PATCH
 cat > /usr/local/bin/ws-stunnel <<'PYEOF'
 #!/usr/bin/env python3
 import socket, threading, select
@@ -206,7 +207,7 @@ global
     stats timeout 30s
     tune.h2.initial-window-size 65535
     tune.ssl.default-dh-param 2048
-    tune.bufsize 32768
+    tune.bufsize 16384
     tune.maxrewrite 2048
     pidfile /run/haproxy.pid
     user haproxy
@@ -244,7 +245,7 @@ frontend multiport
     bind *:2096 tfo
     bind *:2053 tfo
     bind *:2083 tfo
-    maxconn 8000
+    maxconn 10000
     tcp-request inspect-delay 2s
     tcp-request content accept if HTTP
     tcp-request content accept if { req.ssl_hello_type 1 }
@@ -262,7 +263,7 @@ frontend multiports
     option forwardfor
     http-request set-header X-Real-IP %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
     http-request set-header X-Forwarded-For %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
-    maxconn 8000
+    maxconn 10000
     acl is-vless path_beg /vless
     acl is-vmess path_beg /vmess
     acl is-trojan-ws path_beg /trojan-ws
@@ -279,7 +280,7 @@ frontend multiports
 frontend bug-sni-terminator
     mode tcp
     bind abns@haproxy-bug-sni accept-proxy ssl crt /etc/haproxy/xray.pem alpn http/1.1 tfo
-    maxconn 8000
+    maxconn 10000
     tcp-request inspect-delay 2s
     tcp-request content accept if HTTP
     acl is-vray-bug req.hdr(Sec-WebSocket-Key) -m found
@@ -291,7 +292,7 @@ frontend bug-sni-terminator
 frontend ssl
     mode tcp
     bind abns@haproxy-https accept-proxy tfo
-    maxconn 8000
+    maxconn 10000
     tcp-request inspect-delay 2s
     tcp-request content capture req.ssl_sni len 100
     tcp-request content accept if { req.ssl_hello_type 1 }
@@ -706,7 +707,6 @@ RestartSec=3
 OVERRIDE_EOF
 crontab -l 2>/dev/null | grep -v "sleep 15 && systemctl restart haproxy" | crontab -
 systemctl daemon-reload
-# FIX START: pkill + hapus web.conf/default maneh, HAProxy disek baru Nginx
 pkill -9 haproxy 2>/dev/null; pkill -9 nginx 2>/dev/null; sleep 2
 rm -f /etc/nginx/sites-enabled/default /etc/nginx/sites-available/default
 rm -f /etc/nginx/conf.d/web.conf /etc/nginx/conf.d/*.bak
@@ -736,4 +736,4 @@ systemctl restart systemd-journald
 (crontab -l 2>/dev/null | grep -v "journalctl --vacuum"; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
 echo -e "[ ${GREEN}INFO${NC} ] Log wes di-limit 100M, cron jam 3 isuk wes kepasang"
-echo "WES - SULTAN IRIT V3 - 24H - FIXED - NO DELETE USER"
+echo "WES - RAM1 OS22 LOS 10000 - FIXED BUG SNI"

@@ -346,15 +346,6 @@ Optimize_Parameters
 sleep 1
 echo -e "[ ${green}INFO$NC ] Install successfully..."
 
-cd
-swapoff /swapfile 2>/dev/null || true
-rm -f /swapfile
-fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024
-chmod 0600 /swapfile
-mkswap /swapfile
-swapon /swapfile
-grep -q "^/swapfile" /etc/fstab || echo "/swapfile swap swap defaults 0 0" >> /etc/fstab
-
 apt -y install fail2ban
 sudo systemctl enable --now fail2ban
 /etc/init.d/fail2ban restart
