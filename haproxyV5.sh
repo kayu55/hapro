@@ -278,14 +278,14 @@ frontend multiports
     default_backend ssh-ws
 frontend bug-sni-terminator
     mode tcp
-    bind abns@haproxy-bug-sni accept-proxy ssl crt /etc/haproxy/xray.pem alpn h2,http/1.1 tfo
+    bind abns@haproxy-bug-sni accept-proxy ssl crt /etc/haproxy/xray.pem alpn http/1.1 tfo
     maxconn 8000
     tcp-request inspect-delay 2s
     tcp-request content accept if HTTP
     acl is-vray-bug req.hdr(Sec-WebSocket-Key) -m found
     acl is-ssh-payload payload(0,7) -m bin 5353482d322e30
     use_backend ssh-ws-tcp if is-ssh-payload
-    use_backend nginx-bebas-tcp if is-vray-bug
+    use_backend recir_http if is-vray-bug
     use_backend ssh-ws-tcp if HTTP
     default_backend ssh-ws-tcp
 frontend ssl
