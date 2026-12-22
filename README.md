@@ -382,3 +382,13 @@ rm -f /swapfile
 sed -i '/swapfile/d' /etc/fstab
 swapon --show
 ````
+### backup user json
+````
+cp /etc/xray/config.json /root/config.json.BACKUP
+````
+### stelah upray
+````
+cp /root/config.json.BACKUP /etc/xray/config.json
+cp -f /etc/xray/config.json /usr/local/etc/xray/config.json
+systemctl restart xray
+````
