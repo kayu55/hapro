@@ -161,9 +161,9 @@ chmod +x /usr/bin/badvpn-udpgw
 cat > /usr/local/bin/badvpn-run.sh <<'BADVPN_EOF'
 #!/bin/bash
 pkill -9 badvpn-udpgw 2>/dev/null; sleep 1
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000 >/dev/null 2>&1 &
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000 >/dev/null 2>&1 &
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 >/dev/null 2>&1 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 50 >/dev/null 2>&1 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 50 >/dev/null 2>&1 &
+/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 50 >/dev/null 2>&1 &
 wait
 BADVPN_EOF
 chmod +x /usr/local/bin/badvpn-run.sh
@@ -423,15 +423,6 @@ sysctl net.ipv4.tcp_congestion_control
 sysctl net.core.default_qdisc
 lsmod | grep bbr || echo "bbr module belum ke-load"
 echo -e "[ ${green}INFO$NC ] Install successfully..."
-
-cd
-swapoff /swapfile 2>/dev/null || true
-rm -f /swapfile
-fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024
-chmod 0600 /swapfile
-mkswap /swapfile
-swapon /swapfile
-grep -q "^/swapfile" /etc/fstab || echo "/swapfile swap swap defaults 0 0" >> /etc/fstab
 
 apt -y install fail2ban
 systemctl enable --now fail2ban
