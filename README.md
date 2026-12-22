@@ -375,3 +375,10 @@ ps aux | grep badvpn | grep -v grep
 ````
 swapon --show; free -h
 ````
+### hapus swab
+````
+swapoff /swapfile
+rm -f /swapfile
+sed -i '/swapfile/d' /etc/fstab
+swapon --show
+````
