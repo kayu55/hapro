@@ -17,10 +17,63 @@ if ! swapon --show | grep -q swap; then
   grep -q swapfile /etc/fstab || echo "/swapfile none swap sw 0 0" >> /etc/fstab
   echo "vm.swappiness=10" > /etc/sysctl.d/99-swap.conf; sysctl -p /etc/sysctl.d/99-swap.conf
 fi
+# ===== OPTIMASI UNIVERSAL RAM1/2 - TIMPA FILE LAWAS BEN ORA GELUT KEEPALIVE =====
+cat > /etc/sysctl.d/99-optimasi.conf <<'OPTIMASI_EOF'
+fs.file-max = 1000000
+net.core.rmem_max = 16777216
+net.core.wmem_max = 16777216
+net.core.netdev_max_backlog = 5000
+net.core.somaxconn = 4096
+net.ipv4.tcp_syncookies = 1
+net.ipv4.tcp_tw_reuse = 1
+net.ipv4.tcp_fin_timeout = 30
+net.ipv4.tcp_keepalive_time = 30
+net.ipv4.tcp_keepalive_intvl = 10
+net.ipv4.tcp_keepalive_probes = 10
+net.ipv4.ip_local_port_range = 15000 65000
+net.ipv4.tcp_max_syn_backlog = 8192
+net.ipv4.tcp_max_tw_buckets = 20000
+net.ipv4.tcp_fastopen = 3
+net.ipv4.tcp_rmem = 4096 87380 16777216
+net.ipv4.tcp_wmem = 4096 65536 16777216
+net.ipv4.tcp_mtu_probing = 1
+OPTIMASI_EOF
+sysctl -p /etc/sysctl.d/99-optimasi.conf 2>/dev/null || true
+# ===== END OPTIMASI UNIVERSAL =====
 apt install -y nginx haproxy 2>/dev/null
 systemctl unmask haproxy 2>/dev/null; systemctl unmask haproxy.service 2>/dev/null
 rm -f /etc/systemd/system/haproxy.service
 systemctl daemon-reload
+# ===== FIX NGINX.CONF RUSAK - unexpected end of file =====
+mkdir -p /var/www/html /var/log/nginx /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx/modules-enabled
+cat > /etc/nginx/nginx.conf <<'NGINXMAIN_EOF'
+user www-data;
+worker_processes auto;
+pid /run/nginx.pid;
+include /etc/nginx/modules-enabled/*.conf;
+events {
+    worker_connections 4096;
+    multi_accept on;
+}
+http {
+    sendfile on;
+    tcp_nopush on;
+    tcp_nodelay on;
+    keepalive_timeout 65;
+    types_hash_max_size 2048;
+    server_tokens off;
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+    access_log /var/log/nginx/access.log;
+    error_log /var/log/nginx/error.log;
+    gzip on;
+    include /etc/nginx/conf.d/*.conf;
+    include /etc/nginx/sites-enabled/*;
+}
+NGINXMAIN_EOF
+# ===== END FIX NGINX.CONF =====
 rm -f /etc/nginx/sites-enabled/default /etc/nginx/sites-available/default
 rm -f /etc/nginx/conf.d/web.conf /etc/nginx/conf.d/*.bak
 rm -f /etc/nginx/conf.d/xray.conf /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf
@@ -54,6 +107,8 @@ grep -q "tcp_keepalive_time" /etc/sysctl.conf || echo "net.ipv4.tcp_keepalive_ti
 grep -q "tcp_keepalive_intvl" /etc/sysctl.conf || echo "net.ipv4.tcp_keepalive_intvl = 10" >> /etc/sysctl.conf
 grep -q "tcp_keepalive_probes" /etc/sysctl.conf || echo "net.ipv4.tcp_keepalive_probes = 10" >> /etc/sysctl.conf
 sed -i 's/net.ipv4.tcp_keepalive_time.*/net.ipv4.tcp_keepalive_time = 30/' /etc/sysctl.conf
+sed -i 's/net.ipv4.tcp_keepalive_intvl.*/net.ipv4.tcp_keepalive_intvl = 10/' /etc/sysctl.conf
+sed -i 's/net.ipv4.tcp_keepalive_probes.*/net.ipv4.tcp_keepalive_probes = 10/' /etc/sysctl.conf
 # --- FIX DROPBEAR: WAJIB 109, OJO 143, OJO DOBEL EXTRA_ARGS ---
 if [ -f /etc/default/dropbear ]; then
   sed -i 's/^NO_START=.*/NO_START=0/' /etc/default/dropbear
@@ -64,6 +119,7 @@ if [ -f /etc/default/dropbear ]; then
   echo 'DROPBEAR_EXTRA_ARGS="-I 0"' >> /etc/default/dropbear
 fi
 sysctl -p 2>/dev/null || true
+sysctl -p /etc/sysctl.d/99-optimasi.conf 2>/dev/null || true
 systemctl restart ssh dropbear 2>/dev/null || true
 # ===== END FIX LOS 24JAM + DROPBEAR 109 =====
 systemctl enable chrony; systemctl restart chrony
@@ -134,18 +190,12 @@ if ! bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install
 rm -rf /etc/systemd/system/xray.service.d
 mkdir -p /var/lib/haproxy /etc/haproxy/errors /run/haproxy
 chown haproxy:haproxy /var/lib/haproxy /run/haproxy
+# ===== WS-STUNNEL LAWAS FIX IDLE - TANPA KEEPALIVE PYTHON =====
 cat > /usr/local/bin/ws-stunnel <<'PYEOF'
 #!/usr/bin/env python3
 import socket, threading, select
 LISTEN = ('127.0.0.1', 700)
 TARGET = ('127.0.0.1', 109)
-def set_keepalive(s):
-    try:
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 30)
-        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 10)
-        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 10)
-    except: pass
 def forward(a, b, first=b""):
     try:
         if first:
@@ -167,7 +217,6 @@ def forward(a, b, first=b""):
         except: pass
 def handle(client):
     try:
-        set_keepalive(client)
         client.settimeout(5)
         data = b""
         while b"\r\n\r\n" not in data:
@@ -178,7 +227,6 @@ def handle(client):
             if data.startswith(b"SSH-"): break
         if data.startswith(b"SSH-"):
             target = socket.create_connection(TARGET, timeout=5)
-            set_keepalive(target)
             client.settimeout(None); target.settimeout(None)
             forward(client, target, first=data)
             return
@@ -204,7 +252,6 @@ def handle(client):
                         leftover = b""
         client.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
         target = socket.create_connection(TARGET, timeout=5)
-        set_keepalive(target)
         client.settimeout(None); target.settimeout(None)
         forward(client, target, first=leftover)
     except:
@@ -212,8 +259,8 @@ def handle(client):
         except: pass
 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-s.bind(LISTEN); s.listen(500)
-print("ws-stunnel LOS 24JAM 700 -> 109", flush=True)
+s.bind(LISTEN); s.listen(100)
+print("ws-stunnel LAWAS FIX idle 700 -> 109", flush=True)
 while True:
     c, _ = s.accept()
     threading.Thread(target=handle, args=(c,), daemon=True).start()
@@ -221,7 +268,7 @@ PYEOF
 chmod +x /usr/local/bin/ws-stunnel
 cat > /etc/systemd/system/ws-stunnel.service <<'SVC_EOF'
 [Unit]
-Description=WS-Stunnel LOS 24JAM 700 -> 109
+Description=WS-Stunnel LAWAS FIX idle 700 -> 109
 After=network.target
 [Service]
 ExecStart=/usr/bin/python3 /usr/local/bin/ws-stunnel
@@ -750,9 +797,11 @@ systemctl restart nginx
 sleep 1
 # ===== CEK AKHIR DROPBEAR 109 - BEN ORA BALIK 143 MANEH =====
 systemctl restart dropbear 2>/dev/null; sleep 1
-ss -tlnp | grep -E '109|700' || echo "⚠️ DROPBEAR 109 GAGAL!"
+ss -tlnp | grep -E '109|700|81' || echo "⚠️ DROPBEAR 109 / WS 700 / NGINX 81 GAGAL!"
 echo -e "[ ${GREEN}ok${NC} ] STATUS: XRAY=$(systemctl is-active xray) HAPROXY=$(systemctl is-active haproxy) NGINX=$(systemctl is-active nginx) WS-STUNNEL=$(systemctl is-active ws-stunnel) DROPBEAR_PORT=$(grep DROPBEAR_PORT /etc/default/dropbear)"
 nginx -t
+sysctl net.ipv4.tcp_keepalive_time fs.file-max net.core.somaxconn
+grep -c set_keepalive /usr/local/bin/ws-stunnel || echo "OK: ws-stunnel tanpa keepalive Python"
 curl -s -o /dev/null -w "vless port 80: %{http_code} (400 = bener)\n" -m 3 http://127.0.0.1:80/vless
 curl -s -o /dev/null -w "nginx port 81: %{http_code} (200/404 = bener, NGINX URIP)\n" -m 3 http://127.0.0.1:81/
 cat /etc/xray/port.conf
@@ -770,5 +819,3 @@ systemctl restart systemd-journald
 (crontab -l 2>/dev/null | grep -v "journalctl --vacuum"; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
 echo -e "[ ${GREEN}INFO${NC} ] Log wes di-limit 100M, cron jam 3 isuk wes kepasang"
-echo "WES - RAM1 OS22 LOS 10000 - FIXED BUG SNI - LOS 24JAM SSH WS - DROPBEAR 109 FIXED"
-
