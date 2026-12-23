@@ -324,7 +324,8 @@ chmod +x /usr/bin/menu-vless
 chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/hapros24.sh -O /usr/bin/hapros24.sh && sed -i 's/\r$//' /usr/bin/hapros24.sh && chmod +x /usr/bin/hapros24.sh && hapros24.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/HAPROXYOS24.sh -O /usr/bin/HAPROXYOS24.sh && sed -i 's/\r$//' /usr/bin/HAPROXYOS24.sh && chmod +x /usr/bin/HAPROXYOS24.sh && HAPROXYOS24.sh
+sleep 1
 wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x drop.sh && ./drop.sh
 sleep 1
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
@@ -492,7 +493,7 @@ rm -fr /root/vnstat.sh
 cd  /usr/bin
 rm -fr ssh-vpn3.sh
 cd  /usr/bin
-rm -fr hapros24.sh
+rm -fr HAPROXYOS24.sh
 cd
 rm -fr /root/setup3.sh
 rm -fr /root/set-br.sh
