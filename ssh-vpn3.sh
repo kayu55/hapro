@@ -1,7 +1,7 @@
 #!/bin/bash
 # =========================================
 # Quick Setup | Script Setup Manager
-# Edition : Stable Edition - FINAL FIX BadVPN + Torrent Enteng
+# Edition : Stable Edition - FINAL FIX BadVPN + Torrent SSH WS Dropbear 109
 # (C) Copyright 2027
 # FIX OS 24: Dropbear sed gagal -> cat > timpa total
 # FIX OS 24: Key DSS ilang -> gawe manual
@@ -12,6 +12,7 @@
 # FIX BANNER: issue.net didownload neng ngarep, ojo di-rm neng ngisor
 # FIX BANNER FINAL: Link GitHub ditulis dewe neng BANNER_URL, auto lari GitHub, cat /etc/issue.net kanggo cek
 # FIX SYSLOG 15G/38G: BadVPN error mlebu syslog -> >/dev/null + rsyslog filter + logrotate 100M
+# FIX TORRENT SSH WS: FORWARD tok ora kenek SSH WS Dropbear 109. Saiki OUTPUT + FORWARD string match BitTorrent protocol + info_hash + DHT.
 # =========================================
 
 clear
@@ -440,15 +441,27 @@ echo "Banner /etc/issue.net" >> /etc/ssh/sshd_config
 echo "--- Cek akhir banner cat /etc/issue.net ---"
 cat /etc/issue.net
 
-echo -e "[ ${green}INFO$NC ] Set iptables - Anti Torrent Enteng"
+echo -e "[ ${green}INFO$NC ] Set iptables - Anti Torrent SSH WS Dropbear 109 + Xray + OpenVPN"
 sleep 1
-iptables -A FORWARD -p tcp --dport 6881:6889 -j DROP 2>/dev/null || true
-iptables -A FORWARD -p udp --dport 6881:6889 -j DROP 2>/dev/null || true
-iptables -A FORWARD -p tcp --dport 6969 -j DROP 2>/dev/null || true
-iptables -A FORWARD -p udp --dport 6969 -j DROP 2>/dev/null || true
+# OUTPUT = SSH WS Dropbear 109/143/69, OpenSSH, Xray, BadVPN (proses lokal sing gawe koneksi metu)
+# FORWARD = OpenVPN/WireGuard (VPS dadi router)
+# Sing dicekel isi paket e, dudu port e, soale port torrent saiki acak
+for CHAIN in OUTPUT FORWARD; do
+  iptables -C $CHAIN -p tcp -m string --hex-string "|13|BitTorrent protocol" --algo bm -m comment --comment "ANTI-TORRENT-PEER" -j DROP 2>/dev/null || iptables -I $CHAIN -p tcp -m string --hex-string "|13|BitTorrent protocol" --algo bm -m comment --comment "ANTI-TORRENT-PEER" -j DROP 2>/dev/null || true
+  iptables -C $CHAIN -p tcp -m string --string "info_hash" --algo bm -m comment --comment "ANTI-TORRENT-TRACKER" -j DROP 2>/dev/null || iptables -I $CHAIN -p tcp -m string --string "info_hash" --algo bm -m comment --comment "ANTI-TORRENT-TRACKER" -j DROP 2>/dev/null || true
+  iptables -C $CHAIN -p udp -m string --string "get_peers" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || iptables -I $CHAIN -p udp -m string --string "get_peers" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || true
+  iptables -C $CHAIN -p udp -m string --string "announce_peer" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || iptables -I $CHAIN -p udp -m string --string "announce_peer" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || true
+  iptables -C $CHAIN -p udp -m string --string "find_node" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || iptables -I $CHAIN -p udp -m string --string "find_node" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || true
+  iptables -C $CHAIN -p tcp --dport 6881:6889 -j DROP 2>/dev/null || iptables -A $CHAIN -p tcp --dport 6881:6889 -j DROP 2>/dev/null || true
+  iptables -C $CHAIN -p udp --dport 6881:6889 -j DROP 2>/dev/null || iptables -A $CHAIN -p udp --dport 6881:6889 -j DROP 2>/dev/null || true
+  iptables -C $CHAIN -p tcp --dport 6969 -j DROP 2>/dev/null || iptables -A $CHAIN -p tcp --dport 6969 -j DROP 2>/dev/null || true
+  iptables -C $CHAIN -p udp --dport 6969 -j DROP 2>/dev/null || iptables -A $CHAIN -p udp --dport 6969 -j DROP 2>/dev/null || true
+done
 iptables-save > /etc/iptables.up.rules 2>/dev/null || true
 netfilter-persistent save >/dev/null 2>&1 || true
 netfilter-persistent reload >/dev/null 2>&1 || true
+echo "--- Cek Anti Torrent OUTPUT (SSH WS Dropbear 109) ---"
+iptables -L OUTPUT -n -v --line-numbers | grep ANTI-TORRENT || echo "⚠️ Anti torrent OUTPUT GAGAL kepasang"
 
 grep -qx "/bin/false" /etc/shells || echo "/bin/false" >> /etc/shells
 grep -qx "/usr/sbin/nologin" /etc/shells || echo "/usr/sbin/nologin" >> /etc/shells
@@ -501,6 +514,8 @@ echo "--- Banner Dropbear ---"
 systemctl cat dropbear | grep -i banner || echo "banner.conf durung ke-load"
 ls -l /etc/issue.net
 cat /etc/issue.net
+echo "--- Cek final Anti Torrent SSH WS ---"
+iptables -L OUTPUT -n -v --line-numbers | grep ANTI-TORRENT || echo "⚠️ Anti torrent OUTPUT ora ono"
 history -c
 echo "unset HISTFILE" >> /etc/profile
 cd

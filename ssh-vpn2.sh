@@ -1,10 +1,11 @@
 #!/bin/bash
 # =========================================
 # Quick Setup | Script Setup Manager
-# Edition : Stable Edition - FINAL FIX BadVPN + Torrent Enteng
+# Edition : Stable Edition - FINAL FIX BadVPN + Torrent SSH WS Dropbear 109
 # (C) Copyright 2025
 # FIX: Stunnel4 auto-on after reboot - Final
 # FIX: ws-stunnel DIHAPUS soko kene, duweke upray tok (python3 leftover)
+# FIX TORRENT SSH WS: FORWARD tok ora kenek SSH WS Dropbear 109. Saiki OUTPUT + FORWARD string match BitTorrent protocol + info_hash + DHT.
 # =========================================
 
 clear
@@ -198,10 +199,8 @@ systemctl disable stunnel5 2>/dev/null || true
 pkill -9 stunnel 2>/dev/null || true
 sleep 2
 rm -rf /root/stunnel /root/stunnel5.zip /etc/stunnel5 /etc/systemd/system/stunnel5.service /etc/init.d/stunnel5 /usr/local/bin/stunnel5 2>/dev/null || true
-# Matikan init.d jadul ben gak tabrakan karo systemd - penyebab reboot off
 update-rc.d stunnel4 disable 2>/dev/null || true
 chmod -x /etc/init.d/stunnel4 2>/dev/null || true
-# Install - pakai --force-confdef ben apt gak nimpa config lama nek install ulang
 if command -v apt-get >/dev/null 2>&1; then
   apt update -y
   DEBIAN_FRONTEND=noninteractive apt install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" stunnel4
@@ -216,7 +215,6 @@ elif command -v pacman >/dev/null 2>&1; then
 elif command -v zypper >/dev/null 2>&1; then
   zypper install -y stunnel
 fi
-# Ubuntu 20.04 pakai FILES, bukan ENABLED - pastikan FILES ngarah ke config bener
 if [ -f /etc/default/stunnel4 ]; then
   sed -i 's/ENABLED=0/ENABLED=1/g' /etc/default/stunnel4
   grep -q "ENABLED=1" /etc/default/stunnel4 || echo "ENABLED=1" >> /etc/default/stunnel4
@@ -224,10 +222,8 @@ if [ -f /etc/default/stunnel4 ]; then
   sed -i 's|^FILES=.*|FILES="/etc/stunnel/stunnel.conf"|' /etc/default/stunnel4
 fi
 mkdir -p /etc/stunnel
-# Cert permanen, ojo nggantung xray.crt (pas boot xray durung jalan, cert ilang -> stunnel gagal)
 openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -keyout /etc/stunnel/stunnel.pem -out /etc/stunnel/stunnel.pem -subj "/CN=localhost" 2>/dev/null
 chmod 600 /etc/stunnel/stunnel.pem
-# TIMPA TOTAL config default [https] - INI BIANG Address already in use
 cat > /etc/stunnel/stunnel.conf <<-END
 pid = /var/run/stunnel4.pid
 cert = /etc/stunnel/stunnel.pem
@@ -265,7 +261,6 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 END
-# Backup jurus pamungkas: cron @reboot + rc.local ben tetep on walau systemd gagal
 (crontab -l 2>/dev/null | grep -v stunnel4; echo "@reboot sleep 15 && systemctl restart stunnel4") | crontab - 2>/dev/null || true
 grep -q "stunnel4" /etc/rc.local || sed -i 's/^exit 0/sleep 10 \&\& systemctl restart stunnel4\n\nexit 0/' /etc/rc.local
 systemctl daemon-reload >/dev/null 2>&1
@@ -329,7 +324,7 @@ Check_And_Add_Line "/etc/sysctl.conf" "net.core.somaxconn = 4096"
 Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_syncookies = 1"
 Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_tw_reuse = 1"
 Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_fin_timeout = 30"
-Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_keepalive_time = 60"
+Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_keepalive_time = 1200"
 Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.ip_local_port_range = 10000 65000"
 Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_max_syn_backlog = 8192"
 Check_And_Add_Line "/etc/sysctl.conf" "net.ipv4.tcp_max_tw_buckets = 5000"
@@ -345,6 +340,15 @@ Install_BBR
 Optimize_Parameters
 sleep 1
 echo -e "[ ${green}INFO$NC ] Install successfully..."
+
+cd
+swapoff /swapfile 2>/dev/null || true
+rm -f /swapfile
+fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024
+chmod 0600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+grep -q "^/swapfile" /etc/fstab || echo "/swapfile swap swap defaults 0 0" >> /etc/fstab
 
 apt -y install fail2ban
 sudo systemctl enable --now fail2ban
@@ -379,16 +383,25 @@ chmod +x /etc/issue.net
 echo "Banner /etc/issue.net" >> /etc/ssh/sshd_config
 sed -i 's@DROPBEAR_BANNER=""@DROPBEAR_BANNER="/etc/issue.net"@g' /etc/default/dropbear
 
-# Blokir Torrent - Versi Enteng (FIXED - Tanpa --string, Ping Cilik)
-echo -e "[ ${green}INFO$NC ] Set iptables - Anti Torrent Enteng"
+# Blokir Torrent - SSH WS Dropbear 109 (OUTPUT string match + FORWARD OpenVPN)
+echo -e "[ ${green}INFO$NC ] Set iptables - Anti Torrent SSH WS Dropbear 109 + Xray + OpenVPN"
 sleep 1
-sudo iptables -A FORWARD -p tcp --dport 6881:6889 -j DROP
-sudo iptables -A FORWARD -p udp --dport 6881:6889 -j DROP
-sudo iptables -A FORWARD -p tcp --dport 6969 -j DROP
-sudo iptables -A FORWARD -p udp --dport 6969 -j DROP
+for CHAIN in OUTPUT FORWARD; do
+  sudo iptables -C $CHAIN -p tcp -m string --hex-string "|13|BitTorrent protocol" --algo bm -m comment --comment "ANTI-TORRENT-PEER" -j DROP 2>/dev/null || sudo iptables -I $CHAIN -p tcp -m string --hex-string "|13|BitTorrent protocol" --algo bm -m comment --comment "ANTI-TORRENT-PEER" -j DROP 2>/dev/null || true
+  sudo iptables -C $CHAIN -p tcp -m string --string "info_hash" --algo bm -m comment --comment "ANTI-TORRENT-TRACKER" -j DROP 2>/dev/null || sudo iptables -I $CHAIN -p tcp -m string --string "info_hash" --algo bm -m comment --comment "ANTI-TORRENT-TRACKER" -j DROP 2>/dev/null || true
+  sudo iptables -C $CHAIN -p udp -m string --string "get_peers" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || sudo iptables -I $CHAIN -p udp -m string --string "get_peers" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || true
+  sudo iptables -C $CHAIN -p udp -m string --string "announce_peer" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || sudo iptables -I $CHAIN -p udp -m string --string "announce_peer" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || true
+  sudo iptables -C $CHAIN -p udp -m string --string "find_node" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || sudo iptables -I $CHAIN -p udp -m string --string "find_node" --algo bm -m comment --comment "ANTI-TORRENT-DHT" -j DROP 2>/dev/null || true
+  sudo iptables -C $CHAIN -p tcp --dport 6881:6889 -j DROP 2>/dev/null || sudo iptables -A $CHAIN -p tcp --dport 6881:6889 -j DROP 2>/dev/null || true
+  sudo iptables -C $CHAIN -p udp --dport 6881:6889 -j DROP 2>/dev/null || sudo iptables -A $CHAIN -p udp --dport 6881:6889 -j DROP 2>/dev/null || true
+  sudo iptables -C $CHAIN -p tcp --dport 6969 -j DROP 2>/dev/null || sudo iptables -A $CHAIN -p tcp --dport 6969 -j DROP 2>/dev/null || true
+  sudo iptables -C $CHAIN -p udp --dport 6969 -j DROP 2>/dev/null || sudo iptables -A $CHAIN -p udp --dport 6969 -j DROP 2>/dev/null || true
+done
 sudo iptables-save > /etc/iptables.up.rules
 sudo netfilter-persistent save >/dev/null 2>&1
 sudo netfilter-persistent reload >/dev/null 2>&1
+echo "--- Cek Anti Torrent OUTPUT (SSH WS Dropbear 109) ---"
+iptables -L OUTPUT -n -v --line-numbers | grep ANTI-TORRENT || echo "⚠️ Anti torrent OUTPUT GAGAL kepasang"
 
 echo "/bin/false" >>/etc/shells
 echo "/usr/sbin/nologin" >>/etc/shells
@@ -437,6 +450,8 @@ pkill badvpn-udpgw >/dev/null 2>&1; sleep 1
 screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 1000 >/dev/null 2>&1
 screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 1000 >/dev/null 2>&1
 screen -dmS badvpn badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 1000 >/dev/null 2>&1
+echo "--- Cek final Anti Torrent SSH WS ---"
+iptables -L OUTPUT -n -v --line-numbers | grep ANTI-TORRENT || echo "⚠️ Anti torrent OUTPUT ora ono"
 history -c
 echo "unset HISTFILE" >> /etc/profile
 cd
