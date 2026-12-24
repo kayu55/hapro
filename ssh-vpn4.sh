@@ -8,6 +8,7 @@
 # FIX OS 24: Port 22 rebutan sshd -> Dropbear 143/109/69 tok
 # FIX OS 24: init.d -> systemctl
 # FIX FINAL BadVPN: ; ngeblok mung 7100 tok -> & + badvpn-run.sh + Type=simple
+# FIX BADVPN FINAL 24-Des-2026: siji service + badvpn-run.sh -> telung service pisah badvpn7100/7200/7300, max-clients 500, max-connections-for-client 10. Sing mati urip dewe, ora ngenteni pkill.
 # FIX BANNER: /etc/default/dropbear ORA diwoco systemd -> gawe override -b /etc/issue.net
 # FIX BANNER: issue.net didownload neng ngarep, ojo di-rm neng ngisor
 # FIX BANNER FINAL: Link GitHub ditulis dewe neng BANNER_URL, auto lari GitHub, cat /etc/issue.net kanggo cek
@@ -147,41 +148,34 @@ echo "--- Isi /etc/issue.net ---"
 cat /etc/issue.net
 
 # =========================================
-# BADVPN - FIX FINAL OS 24 + FIX SYSLOG 15G
+# BADVPN - FIX FINAL TELUNG SERVICE 50/10 + FIX SYSLOG 15G
 # =========================================
 cd
 echo -e "[ ${green}INFO$NC ] Installing badvpn for game support..."
 apt install -y screen >/dev/null 2>&1
-systemctl stop badvpn 2>/dev/null || true
+systemctl disable --now badvpn badvpn7100 badvpn7200 badvpn7300 2>/dev/null || true
 pkill -9 badvpn-udpgw 2>/dev/null || true
 pkill -9 SCREEN 2>/dev/null || true
 screen -wipe 2>/dev/null || true
 sleep 1
 wget -q -O /usr/bin/badvpn-udpgw "https://raw.githubusercontent.com/kayu55/aku/main/tools/newudpgw"
 chmod +x /usr/bin/badvpn-udpgw
-cat > /usr/local/bin/badvpn-run.sh <<'BADVPN_EOF'
-#!/bin/bash
-pkill -9 badvpn-udpgw 2>/dev/null; sleep 1
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7100 --max-clients 50 >/dev/null 2>&1 &
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7200 --max-clients 50 >/dev/null 2>&1 &
-/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:7300 --max-clients 50 >/dev/null 2>&1 &
-wait
-BADVPN_EOF
-chmod +x /usr/local/bin/badvpn-run.sh
-cat > /etc/systemd/system/badvpn.service <<'BADVPN_SVC'
+rm -f /etc/systemd/system/badvpn.service /usr/local/bin/badvpn-run.sh
+for p in 7100 7200 7300; do cat > /etc/systemd/system/badvpn${p}.service <<EOF
 [Unit]
-Description=BadVPN UDPGW 7100 7200 7300
+Description=BadVPN UDPGW $p
 After=network.target
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/badvpn-run.sh
+ExecStart=/usr/bin/badvpn-udpgw --listen-addr 127.0.0.1:$p --max-clients 500 --max-connections-for-client 10
 Restart=always
 RestartSec=3
 StandardOutput=null
 StandardError=null
 [Install]
 WantedBy=multi-user.target
-BADVPN_SVC
+EOF
+done
 cat > /etc/rsyslog.d/10-badvpn.conf <<'EOF'
 :msg, contains, "badvpn" stop
 :msg, contains, "BConnection" stop
@@ -207,8 +201,8 @@ EOF
 systemctl restart rsyslog 2>/dev/null || true
 systemctl restart systemd-journald 2>/dev/null || true
 systemctl daemon-reload >/dev/null 2>&1
-systemctl enable badvpn --now >/dev/null 2>&1
-systemctl restart badvpn >/dev/null 2>&1
+systemctl enable badvpn7100 badvpn7200 badvpn7300 --now >/dev/null 2>&1
+systemctl restart badvpn7100 badvpn7200 badvpn7300 >/dev/null 2>&1
 
 # =========================================
 # SSH - FIX OS 24
@@ -494,7 +488,7 @@ chmod +x /etc/rc.local
 systemctl daemon-reload
 systemctl enable rc-local
 systemctl enable netfilter-persistent || true
-systemctl enable --now badvpn stunnel4 dropbear ssh fail2ban >/dev/null 2>&1 || true
+systemctl enable --now badvpn7100 badvpn7200 badvpn7300 stunnel4 dropbear ssh fail2ban >/dev/null 2>&1 || true
 
 sleep 1
 echo -e "[ ${green}INFO$NC ] Clearing trash"
@@ -523,11 +517,11 @@ echo -e "[ ${green}ok${NC} ] Restarting Vnstat"
 systemctl restart vnstat >/dev/null 2>&1 || /etc/init.d/vnstat restart >/dev/null 2>&1
 sleep 1
 echo -e "[ ${green}ok${NC} ] Restarting BadVPN"
-systemctl restart badvpn >/dev/null 2>&1
+systemctl restart badvpn7100 badvpn7200 badvpn7300 >/dev/null 2>&1
 sleep 2
 ss -tuln | grep -E "7100|7200|7300"
 echo -e "[ ${green}ok${NC} ] Cek final SSH & Dropbear & BadVPN:"
-systemctl is-active ssh dropbear stunnel4 badvpn
+systemctl is-active ssh dropbear stunnel4 badvpn7100 badvpn7200 badvpn7300
 echo "--- Banner Dropbear ---"
 systemctl cat dropbear | grep -i banner || echo "banner.conf durung ke-load"
 ls -l /etc/issue.net
