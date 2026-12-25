@@ -27,8 +27,10 @@ if [ "$GOOD_COUNT" -eq 8 ]; then GOOD="${green}ON${NC} "; else GOOD="${red}OFF${
 ISP_CACHE="/tmp/.isp_cache"; ISP=""
 if [[ -s "$ISP_CACHE" ]] && [[ "$(cat $ISP_CACHE)" != "-" ]] && [[ $(($(date +%s) - $(stat -c %Y "$ISP_CACHE" 2>/dev/null || echo 0))) -lt 86400 ]]; then ISP=$(cat "$ISP_CACHE"); else ISP=$(curl -4 -s --max-time 2 "http://ip-api.com/json/?fields=isp" | grep -o '"isp":"[^"]*"' | cut -d'"' -f4); if [[ -n "$ISP" ]]; then echo "$ISP" > "$ISP_CACHE" 2>/dev/null; else ISP="-"; fi; fi
 read tram uram RAM_PERSEN <<< $(free -m | awk 'NR==2{printf "%s %s %.0f", $2, $3, $3*100/$2}')
-CORE=$(grep -c '^processor' /proc/cpuinfo); LOAD1=$(awk '{print $1}' /proc/loadavg)
-CPU_PERSEN=$(awk -v l="$LOAD1" -v c="$CORE" 'BEGIN{p=l*100/c; if(p>100)p=100; printf "%.0f", p}')
+CORE=$(grep -c '^processor' /proc/cpuinfo)
+read _ u1 n1 s1 i1 w1 q1 t1 st1 _ < /proc/stat; sleep 0.5
+read _ u2 n2 s2 i2 w2 q2 t2 st2 _ < /proc/stat
+CPU_PERSEN=$(awk -v a="$((u1+n1+s1+i1+w1+q1+t1+st1))" -v b="$((u2+n2+s2+i2+w2+q2+t2+st2))" -v ia="$((i1+w1))" -v ib="$((i2+w2))" 'BEGIN{d=b-a; if(d<=0)print 0; else printf "%.0f", (d-(ib-ia))*100/d}')
 MODEL=$(grep -w PRETTY_NAME /etc/os-release | head -n1 | cut -d= -f2 | tr -d '"')
 read DISK_PERSEN DISK_USED DISK_TOTAL <<< $(df -h / | awk 'NR==2{gsub("%","",$5); print $5, $3, $2}')
 if [[ -s /root/ip ]]; then IPVPS=$(cat /root/ip); else IPVPS=$(hostname -I | awk '{print $1}'); fi
