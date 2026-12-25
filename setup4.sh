@@ -117,6 +117,38 @@ fi
 # SELESAI TAMBAHAN - DARI SINI KE BAWAH SCRIPT LAWAS APA ADANYA
 # ============================================================
 
+# ===== RESIK TOTAL NEK GAGAL, OS TETEP, BEN INSTALL AWAL MANEH =====
+INSTALL_OK=0
+cleanup_gagal() {
+  [ "$INSTALL_OK" = "1" ] && return
+  echo -e "${EROR} Setup gagal, ngresiki total ben iso install awal maneh..."
+  systemctl disable --now xray haproxy nginx dropbear stunnel4 ws-stunnel badvpn 2>/dev/null || true
+  apt-get remove --purge -y nginx* haproxy* dropbear* stunnel4* apache2* exim4* ufw* firewalld* 2>/dev/null || true
+  apt autoremove -y 2>/dev/null || true
+  rm -rf /etc/xray /etc/v2ray /usr/local/etc/xray /var/lib/scrz-prem /var/scrz-prem \
+         /etc/nginx /etc/haproxy /etc/stunnel /etc/dropbear /etc/default/dropbear \
+         /var/log/xray /var/log/nginx /var/log/haproxy /root/xray /root/domain /root/scdomain \
+         /etc/cron.d/cl_otm /etc/cron.d/ba_otm /etc/cron.d/re_otm /etc/cron.d/xp_otm \
+         /home/re_otm /etc/myipvps /root/log-install.txt \
+         /etc/systemd/system/xray.service /etc/systemd/system/ws-stunnel.service \
+         /etc/systemd/system/badvpn*.service /usr/local/bin/badvpn* \
+         /root/dropbear-2019.78 /root/dropbear-2019.78.tar.bz2
+  rm -f /usr/bin/menu /usr/bin/menu-* /usr/bin/trialssh /usr/bin/trialvmess \
+        /usr/bin/trialvless /usr/bin/trialtrojan /usr/bin/restart /usr/bin/tendang \
+        /usr/bin/running /usr/bin/speedtest /usr/bin/xp /usr/bin/addhost \
+        /usr/bin/certxray /usr/bin/create_vmess /usr/bin/create_vless \
+        /usr/bin/create_trojan /usr/bin/create_ssh /usr/bin/autodel \
+        /usr/bin/autokill /usr/bin/backup /usr/bin/restore /usr/bin/cekvps \
+        /usr/bin/babi /usr/bin/cekssh /usr/bin/cleaner \
+        /usr/bin/vnstat.sh /usr/bin/ssh-vpn3.sh /usr/bin/HAPROXYOS24.sh \
+        /usr/local/bin/xray /usr/bin/xray /usr/local/bin/stunnel /usr/local/bin/stunnel4
+  sed -i '/^menu$/d' /root/.profile 2>/dev/null || true
+  systemctl daemon-reload 2>/dev/null || true
+  echo -e "${INFO} Resik total. Linux tetep $(. /etc/os-release; echo $PRETTY_NAME), install maneh ae."
+}
+trap 'case "$BASH_COMMAND" in *wget*|*vnstat.sh*|*ssh-vpn4.sh*|*HAPROXYOS26.sh*|*drop.sh*|*set-br.sh*) cleanup_gagal;; esac' ERR
+# ===== SELESAI RESIK TOTAL =====
+
 clear
 clear
 if [ "${EUID}" -ne 0 ]; then
@@ -505,6 +537,7 @@ rm -fr /root/drop.sh
 rm -rf /root/dropbear-2019.78 /root/dropbear-2019.78.tar.bz2
 df -h
 history -c
+INSTALL_OK=1
 echo -ne "[ ${GREEN}INFO${NC} ] Apakah Anda Ingin Reboot Sekarang ? (y/n)? "
 read answer
 if [ "$answer" == "${answer#[Yy]}" ] ;then
