@@ -62,6 +62,7 @@ pkg_translate() {
     libreadline-dev|zlib1g-dev|libssl-dev|libxml-parser-perl|libsqlite3-dev) echo "" ;;
     apt-transport-https|software-properties-common) if [ "$PM" = "dnf" ] || [ "$PM" = "yum" ]; then echo "dnf-plugins-core"; else echo ""; fi ;;
     nginx\*) echo "nginx" ;;
+    haproxy\*) echo "haproxy" ;;
     dropbear\*) echo "dropbear" ;;
     stunnel4\*) echo "stunnel" ;;
     apache2\*) echo "httpd" ;;
@@ -104,7 +105,6 @@ add-apt-repository() { [ "$PM" = "apt" ] && command add-apt-repository "$@" || r
 dpkg-reconfigure() { [ "$PM" = "apt" ] && command dpkg-reconfigure "$@" || return 0; }
 if ! command -v systemctl >/dev/null 2>&1; then systemctl() { return 0; }; fi
 command -v gem >/dev/null 2>&1 || gem() { return 0; }
-# Kalau service namanya beda di RHEL/Alpine, samakan
 if [ "$PM" = "dnf" ] || [ "$PM" = "yum" ]; then
   service() {
     local svc="$2"
@@ -116,6 +116,38 @@ fi
 # ============================================================
 # SELESAI TAMBAHAN - DARI SINI KE BAWAH SCRIPT LAWAS APA ADANYA
 # ============================================================
+
+# ===== RESIK TOTAL NEK GAGAL, OS TETEP, BEN INSTALL AWAL MANEH =====
+INSTALL_OK=0
+cleanup_gagal() {
+  [ "$INSTALL_OK" = "1" ] && return
+  echo -e "${EROR} Setup gagal, ngresiki total ben iso install awal maneh..."
+  systemctl disable --now xray haproxy nginx dropbear stunnel4 ws-stunnel badvpn 2>/dev/null || true
+  apt-get remove --purge -y nginx* haproxy* dropbear* stunnel4* apache2* exim4* ufw* firewalld* 2>/dev/null || true
+  apt autoremove -y 2>/dev/null || true
+  rm -rf /etc/xray /etc/v2ray /usr/local/etc/xray /var/lib/scrz-prem /var/scrz-prem \
+         /etc/nginx /etc/haproxy /etc/stunnel /etc/dropbear /etc/default/dropbear \
+         /var/log/xray /var/log/nginx /var/log/haproxy /root/xray /root/domain /root/scdomain \
+         /etc/cron.d/cl_otm /etc/cron.d/ba_otm /etc/cron.d/re_otm /etc/cron.d/xp_otm \
+         /home/re_otm /etc/myipvps /root/log-install.txt \
+         /etc/systemd/system/xray.service /etc/systemd/system/ws-stunnel.service \
+         /etc/systemd/system/badvpn*.service /usr/local/bin/badvpn* \
+         /root/dropbear-2019.78 /root/dropbear-2019.78.tar.bz2
+  rm -f /usr/bin/menu /usr/bin/menu-* /usr/bin/trialssh /usr/bin/trialvmess \
+        /usr/bin/trialvless /usr/bin/trialtrojan /usr/bin/restart /usr/bin/tendang \
+        /usr/bin/running /usr/bin/speedtest /usr/bin/xp /usr/bin/addhost \
+        /usr/bin/certxray /usr/bin/create_vmess /usr/bin/create_vless \
+        /usr/bin/create_trojan /usr/bin/create_ssh /usr/bin/autodel \
+        /usr/bin/autokill /usr/bin/backup /usr/bin/restore /usr/bin/cekvps \
+        /usr/bin/babi /usr/bin/cekssh /usr/bin/cleaner \
+        /usr/bin/vnstat.sh /usr/bin/ssh-vpn3.sh /usr/bin/HAPROXYOS24.sh \
+        /usr/local/bin/xray /usr/bin/xray /usr/local/bin/stunnel /usr/local/bin/stunnel4
+  sed -i '/^menu$/d' /root/.profile 2>/dev/null || true
+  systemctl daemon-reload 2>/dev/null || true
+  echo -e "${INFO} Resik total. Linux tetep $(. /etc/os-release; echo $PRETTY_NAME), install maneh ae."
+}
+trap 'case "$BASH_COMMAND" in *wget*|*vnstat.sh*|*ssh-vpn3.sh*|*HAPROXYOS24.sh*|*drop.sh*|*set-br.sh*) cleanup_gagal;; esac' ERR
+# ===== SELESAI RESIK TOTAL =====
 
 clear
 clear
@@ -166,7 +198,9 @@ clear
 fi
 echo -e "${GREEN}Starting Installation............${NC}"
 cd /root/
+systemctl disable --now xray haproxy nginx dropbear stunnel4 ws-stunnel badvpn 2>/dev/null || true
 apt-get remove --purge nginx* -y
+apt-get remove --purge haproxy* -y
 apt-get remove --purge nginx-common* -y
 apt-get remove --purge nginx-full* -y
 apt-get remove --purge dropbear* -y
@@ -175,6 +209,7 @@ apt-get remove --purge apache2* -y
 apt-get remove --purge ufw* -y
 apt-get remove --purge firewalld* -y
 apt-get remove --purge exim4* -y
+rm -rf /etc/nginx /etc/haproxy /etc/stunnel /etc/dropbear /etc/default/dropbear /var/log/nginx /var/log/haproxy
 apt autoremove -y
 apt update -y
 apt-get --reinstall --fix-missing install -y sudo dpkg psmisc socat jq ruby wondershaper python2 tmux nmap bzip2 gzip coreutils wget screen rsyslog iftop htop net-tools zip unzip wget vim net-tools curl nano sed screen gnupg gnupg1 bc apt-transport-https build-essential gcc g++ automake make autoconf perl m4 dos2unix dropbear libreadline-dev zlib1g-dev libssl-dev dirmngr libxml-parser-perl neofetch git lsof iptables iptables-persistent
@@ -200,6 +235,7 @@ rm -fr /usr/local/bin/xray
 rm -fr /usr/local/bin/stunnel
 rm -fr /usr/local/bin/stunnel4
 rm -fr /etc/nginx
+rm -fr /etc/haproxy
 rm -fr /var/lib/scrz-prem/
 rm -fr /usr/bin/xray
 rm -fr /etc/xray
@@ -278,6 +314,7 @@ rm -fr /usr/local/bin/xray
 rm -fr /usr/local/bin/stunnel
 rm -fr /usr/local/bin/stunnel4
 rm -fr /etc/nginx
+rm -fr /etc/haproxy
 rm -fr /var/lib/scrz-prem/
 rm -fr /usr/bin/xray
 rm -fr /etc/xray
@@ -502,6 +539,7 @@ rm -fr /root/drop.sh
 rm -rf /root/dropbear-2019.78 /root/dropbear-2019.78.tar.bz2
 df -h
 history -c
+INSTALL_OK=1
 echo -ne "[ ${GREEN}INFO${NC} ] Apakah Anda Ingin Reboot Sekarang ? (y/n)? "
 read answer
 if [ "$answer" == "${answer#[Yy]}" ] ;then
