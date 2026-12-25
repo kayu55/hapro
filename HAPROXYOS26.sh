@@ -10,7 +10,6 @@ if [[ "$IP" = "" ]]; then
 else
   domain=$IP
 fi
-# FIX FINAL: SWAP PAKSA 2GB - HAPUS LAWAS, ORA PEDULI 1GB/2GB
 swapoff /swapfile 2>/dev/null || true
 rm -f /swapfile
 sed -i '/swapfile/d' /etc/fstab
@@ -18,7 +17,6 @@ fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M coun
 chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile
 echo "/swapfile none swap sw 0 0" >> /etc/fstab
 echo "vm.swappiness=10" > /etc/sysctl.d/99-swap.conf; sysctl -p /etc/sysctl.d/99-swap.conf
-# ===== OPTIMASI UNIVERSAL RAM1/2 - TIMPA FILE LAWAS BEN ORA GELUT KEEPALIVE =====
 cat > /etc/sysctl.d/99-optimasi.conf <<'OPTIMASI_EOF'
 fs.file-max = 1000000
 net.core.rmem_max = 16777216
@@ -40,19 +38,18 @@ net.ipv4.tcp_wmem = 4096 65536 16777216
 net.ipv4.tcp_mtu_probing = 1
 OPTIMASI_EOF
 sysctl -p /etc/sysctl.d/99-optimasi.conf 2>/dev/null || true
-# ===== END OPTIMASI UNIVERSAL =====
 apt update -y 2>/dev/null
 apt install -y nginx haproxy python3 2>/dev/null
 systemctl unmask haproxy 2>/dev/null; systemctl unmask haproxy.service 2>/dev/null
 rm -f /etc/systemd/system/haproxy.service
 systemctl daemon-reload
-# ===== FIX NGINX.CONF RUSAK - unexpected end of file =====
-mkdir -p /var/www/html /var/log/nginx /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx/modules-enabled
+mkdir -p /var/www/html /var/log/nginx /etc/nginx/conf.d /etc/nginx/sites-enabled
+rm -f /etc/nginx/modules-enabled/50-mod-http-geoip2.conf
+find /etc/nginx/modules-enabled -xtype l -delete 2>/dev/null || true
 cat > /etc/nginx/nginx.conf <<'NGINXMAIN_EOF'
 user www-data;
 worker_processes auto;
 pid /run/nginx.pid;
-include /etc/nginx/modules-enabled/*.conf;
 events {
     worker_connections 4096;
     multi_accept on;
@@ -75,7 +72,6 @@ http {
     include /etc/nginx/sites-enabled/*;
 }
 NGINXMAIN_EOF
-# ===== END FIX NGINX.CONF =====
 rm -f /etc/nginx/sites-enabled/default /etc/nginx/sites-available/default
 rm -f /etc/nginx/conf.d/xray.conf /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf
 rm -f /etc/nginx/conf.d/web.conf /etc/nginx/conf.d/*.bak
@@ -85,8 +81,8 @@ systemctl stop nginx 2>/dev/null || true
 sed -i 's/listen 80;/listen 81;/g; s/listen \[::\]:80;/listen [::]:81;/g' /etc/nginx/conf.d/*.conf 2>/dev/null
 cat > /etc/nginx/conf.d/xray.conf <<'NGINX_EOF'
 server {
-  listen 81;
-  listen [::]:81;
+  listen 81 default_server;
+  listen [::]:81 default_server;
   server_name _;
   root /var/www/html;
   index index.html index.htm;
@@ -102,7 +98,6 @@ echo -e "[ ${green}INFO${NC} ] Setting waktu & install paket - OS26 FIX RAM2 COR
 apt update -y
 apt install -y iptables iptables-persistent chrony curl socat xz-utils wget gnupg2 dnsutils lsb-release zip pwgen openssl netcat cron bash-completion ntpdate netcat-openbsd python3 dropbear 2>/dev/null || apt install -y chrony ntpdate netcat-openbsd python3 dropbear
 timedatectl set-timezone Asia/Jakarta
-# ===== FIX LOS 24JAM + DROPBEAR 109 - OS26 - VERSI BENER =====
 grep -q "ClientAliveInterval" /etc/ssh/sshd_config || echo "ClientAliveInterval 30" >> /etc/ssh/sshd_config
 sed -i 's/^#*ClientAliveInterval.*/ClientAliveInterval 30/' /etc/ssh/sshd_config
 grep -q "ClientAliveCountMax" /etc/ssh/sshd_config || echo "ClientAliveCountMax 2880" >> /etc/ssh/sshd_config
@@ -113,7 +108,6 @@ grep -q "tcp_keepalive_probes" /etc/sysctl.conf || echo "net.ipv4.tcp_keepalive_
 sed -i 's/net.ipv4.tcp_keepalive_time.*/net.ipv4.tcp_keepalive_time = 30/' /etc/sysctl.conf
 sed -i 's/net.ipv4.tcp_keepalive_intvl.*/net.ipv4.tcp_keepalive_intvl = 10/' /etc/sysctl.conf
 sed -i 's/net.ipv4.tcp_keepalive_probes.*/net.ipv4.tcp_keepalive_probes = 10/' /etc/sysctl.conf
-# --- FIX DROPBEAR: WAJIB 109, OJO 143, OJO DOBEL EXTRA_ARGS ---
 if [ -f /etc/default/dropbear ]; then
   sed -i 's/^NO_START=.*/NO_START=0/' /etc/default/dropbear
   grep -q "^NO_START=" /etc/default/dropbear || echo "NO_START=0" >> /etc/default/dropbear
@@ -125,7 +119,6 @@ fi
 sysctl -p 2>/dev/null || true
 sysctl -p /etc/sysctl.d/99-optimasi.conf 2>/dev/null || true
 systemctl restart ssh dropbear 2>/dev/null || true
-# ===== END FIX LOS 24JAM + DROPBEAR 109 =====
 timedatectl set-ntp true 2>/dev/null
 systemctl enable systemd-timesyncd 2>/dev/null; systemctl restart systemd-timesyncd 2>/dev/null || systemctl restart chrony 2>/dev/null || true
 ntpdate pool.ntp.org 2>/dev/null || true
@@ -186,18 +179,18 @@ if ! bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install
 rm -rf /etc/systemd/system/xray.service.d
 mkdir -p /var/lib/haproxy /etc/haproxy/errors /run/haproxy
 chown haproxy:haproxy /var/lib/haproxy /run/haproxy
-# ===== WS-STUNNEL LAWAS FIX IDLE - TANPA KEEPALIVE PYTHON =====
 cat > /usr/local/bin/ws-stunnel <<'PYEOF'
 #!/usr/bin/env python3
 import socket, threading, select
 LISTEN = ('127.0.0.1', 700)
 TARGET = ('127.0.0.1', 109)
+# Response persis Python2 lawas, iki sing gawe bug universal
+RESPONSE = b'HTTP/1.1 101 <b><font color="green">Direct By Nbc-Group</font></b>\r\n\r\nContent-Length: 104857600000\r\n\r\n'
 def forward(a, b, first=b""):
     try:
         if first: b.sendall(first)
         while True:
             r, _, _ = select.select([a, b], [], [])
-            if not r: continue
             for s in r:
                 try: d = s.recv(16384)
                 except: d = b""
@@ -210,48 +203,53 @@ def forward(a, b, first=b""):
         except: pass
         try: b.close()
         except: pass
+def find_header(data, name):
+    for line in data.split(b"\r\n"):
+        if line.lower().startswith(name.lower() + b":"):
+            return line.split(b":", 1)[1].strip()
+    return b""
 def handle(client):
     try:
         client.settimeout(5)
-        data = b""
-        while b"\r\n\r\n" not in data:
-            chunk = client.recv(4096)
-            if not chunk: client.close(); return
-            data += chunk
-            if len(data) > 8192: break
-            if data.startswith(b"SSH-"): break
+        client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        data = client.recv(16384)
+        if not data:
+            client.close(); return
+        # Direct SSH tanpa payload
         if data.startswith(b"SSH-"):
             target = socket.create_connection(TARGET, timeout=5)
             client.settimeout(None); target.settimeout(None)
             forward(client, target, first=data)
             return
-        idx = data.find(b"\r\n\r\n")
+        # X-Real-Host koyo Python2, tapi mung oleh localhost ben ora dadi open proxy
+        hostport = find_header(data, b"X-Real-Host")
+        target = TARGET
+        if hostport.startswith(b"127.0.0.1:") or hostport.startswith(b"localhost:"):
+            try: target = ('127.0.0.1', int(hostport.rsplit(b":", 1)[1]))
+            except: target = TARGET
+        # X-Split: paket kedua dibuwang, persis Python2
+        if find_header(data, b"X-Split"):
+            try:
+                client.settimeout(2)
+                client.recv(16384)
+            except: pass
+        # Leftover sakwise header: mung diterusno nek SSH, liyane sisa payload dibuwang
         leftover = b""
-        if idx != -1:
+        idx = data.find(b"\r\n\r\n")
+        if idx != -1 and data[idx+4:].startswith(b"SSH-"):
             leftover = data[idx+4:]
-            if leftover.startswith(b"PATCH ") or leftover.startswith(b"DELETE ") or leftover.startswith(b"GET ") or leftover.startswith(b"POST ") or leftover.startswith(b"PUT ") or leftover.startswith(b"HEAD ") or leftover.startswith(b"OPTIONS "):
-                idx2 = leftover.find(b"\r\n\r\n")
-                if idx2 != -1: leftover = leftover[idx2+4:]
-                else:
-                    try:
-                        client.settimeout(2)
-                        extra = client.recv(4096)
-                        leftover = leftover + extra
-                        idx2 = leftover.find(b"\r\n\r\n")
-                        if idx2 != -1: leftover = leftover[idx2+4:]
-                        else: leftover = b""
-                    except: leftover = b""
-        client.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
-        target = socket.create_connection(TARGET, timeout=5)
-        client.settimeout(None); target.settimeout(None)
-        forward(client, target, first=leftover)
+        target_sock = socket.create_connection(target, timeout=5)
+        client.sendall(RESPONSE)
+        client.settimeout(None); target_sock.settimeout(None)
+        target_sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        forward(client, target_sock, first=leftover)
     except:
         try: client.close()
         except: pass
 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-s.bind(LISTEN); s.listen(100)
-print("ws-stunnel LAWAS FIX idle 700 -> 109", flush=True)
+s.bind(LISTEN); s.listen(512)
+print("ws-stunnel PY3 rasa PY2 700 -> 109", flush=True)
 while True:
     c, _ = s.accept()
     threading.Thread(target=handle, args=(c,), daemon=True).start()
@@ -259,7 +257,7 @@ PYEOF
 chmod +x /usr/local/bin/ws-stunnel
 cat > /etc/systemd/system/ws-stunnel.service <<'SVC_EOF'
 [Unit]
-Description=WS-Stunnel LAWAS FIX idle 700 -> 109
+Description=WS-Stunnel PY3 rasa PY2 BUG UNIVERSAL 700 -> 109
 After=network.target
 [Service]
 ExecStart=/usr/bin/python3 /usr/local/bin/ws-stunnel
@@ -268,8 +266,8 @@ RestartSec=3
 [Install]
 WantedBy=multi-user.target
 SVC_EOF
-systemctl daemon-reload; systemctl enable ws-stunnel
-# ===== HAPROXY FIX FINAL OS26 - NO MULTIPATH - 443 VIA HAPROXY TLS http/1.1 =====
+systemctl daemon-reload
+chmod +x /usr/local/bin/ws-stunnel
 NBTHREAD=2
 MAXCONN=10000
 cat > /etc/haproxy/haproxy.cfg <<HAPROXY_EOF
@@ -321,8 +319,10 @@ frontend multiport
     tcp-request content accept if HTTP
     tcp-request content accept if { req.ssl_hello_type 1 }
     acl is-vray-tcp req.hdr(Sec-WebSocket-Key) -m found
-    acl is-delete-patch method DELETE PATCH
-    use_backend ssh-ws-tcp if is-delete-patch
+    acl is-delete payload(0,7) -m str "DELETE "
+    acl is-patch payload(0,6) -m str "PATCH "
+    use_backend ssh-ws-tcp if is-delete
+    use_backend ssh-ws-tcp if is-patch
     use_backend ssh-ws-tcp if HTTP !is-vray-tcp
     use_backend recir_http if HTTP
     default_backend recir_https
@@ -330,7 +330,7 @@ frontend multiports
     mode http
     bind abns@haproxy-http accept-proxy tfo
     option http-keep-alive
-    option accept-invalid-http-request
+    option accept-unsafe-violations-in-http-request
     option forwardfor
     http-request set-header X-Real-IP %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
     http-request set-header X-Forwarded-For %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
@@ -371,10 +371,14 @@ frontend ssl
     acl sni-utama req_ssl_sni -i $domain
     acl sni-cdn req_ssl_sni -i cdn.$domain
     acl sni-ws req_ssl_sni -i ws.$domain
+    acl sni-zoom req_ssl_sni -i zoom.us
+    acl sni-zoom-sub req_ssl_sni -m end -i .zoom.us
     use_backend ssh-ws-tcp if this_payload
     use_backend recir_bug_sni if sni-utama
     use_backend recir_bug_sni if sni-cdn
     use_backend recir_bug_sni if sni-ws
+    use_backend recir_bug_sni if sni-zoom
+    use_backend recir_bug_sni if sni-zoom-sub
     default_backend recir_bug_sni
 frontend grpc-in
     bind *:2087 ssl crt /etc/haproxy/xray.pem alpn h2,http/1.1
@@ -501,6 +505,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
           { "dest": 700 }
         ]
       },
+      "sniffing": {"enabled": true, "destOverride": ["http","tls","quic"], "routeOnly": true},
       "streamSettings": {
         "network": "tcp",
         "security": "tls",
@@ -533,6 +538,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
           }
         ]
       },
+      "sniffing": {"enabled": true, "destOverride": ["http","tls","quic"], "routeOnly": true},
       "streamSettings": {
         "network": "ws",
         "wsSettings": {
@@ -556,6 +562,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
           }
         ]
       },
+      "sniffing": {"enabled": true, "destOverride": ["http","tls","quic"], "routeOnly": true},
       "streamSettings": {
         "network": "ws",
         "wsSettings": {
@@ -580,6 +587,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
         ],
         "udp": true
       },
+      "sniffing": {"enabled": true, "destOverride": ["http","tls","quic"], "routeOnly": true},
       "streamSettings": {
         "network": "ws",
         "wsSettings": {
@@ -603,6 +611,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
           }
         ]
       },
+      "sniffing": {"enabled": true, "destOverride": ["http","tls","quic"], "routeOnly": true},
       "streamSettings": {
         "network": "grpc",
         "grpcSettings": {
@@ -626,6 +635,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
           }
         ]
       },
+      "sniffing": {"enabled": true, "destOverride": ["http","tls","quic"], "routeOnly": true},
       "streamSettings": {
         "network": "grpc",
         "grpcSettings": {
@@ -652,6 +662,7 @@ cat > /etc/xray/config.json <<XRAY_EOF
           "acceptProxyProtocol": false
         }
       },
+      "sniffing": {"enabled": true, "destOverride": ["http","tls","quic"], "routeOnly": true},
       "streamSettings": {
         "network": "grpc",
         "grpcSettings": {
@@ -785,8 +796,7 @@ sysctl -p /etc/sysctl.d/99-optimasi.conf 2>/dev/null || true
 crontab -l 2>/dev/null | grep -v "sleep 15 && systemctl restart haproxy" | crontab -
 systemctl daemon-reload
 systemctl enable xray haproxy nginx ws-stunnel 2>/dev/null
-systemctl restart nginx; sleep 1; systemctl restart xray haproxy ws-stunnel 2>/dev/null; sleep 2
-# ===== CEK AKHIR DROPBEAR 109 - OS26 =====
+nginx -t && systemctl restart nginx; sleep 1; systemctl restart xray haproxy ws-stunnel 2>/dev/null; sleep 2
 systemctl restart dropbear 2>/dev/null; sleep 1
 ss -tlnp | grep -E '109|700|81' || echo "⚠️ DROPBEAR 109 / WS 700 / NGINX 81 GAGAL!"
 echo -e "[ ${GREEN}ok${NC} ] STATUS: XRAY=$(systemctl is-active xray) HAPROXY=$(systemctl is-active haproxy) NGINX=$(systemctl is-active nginx) WS-STUNNEL=$(systemctl is-active ws-stunnel) DROPBEAR_PORT=$(grep DROPBEAR_PORT /etc/default/dropbear)"
@@ -812,4 +822,5 @@ JOURNAL_EOF
 systemctl restart systemd-journald
 (crontab -l 2>/dev/null | grep -v "journalctl --vacuum"; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
-echo "WES SEMPURNA - OS26 SWAP 2GB - NO MULTIPATH - 443 http/1.1 LOS 10000 - LOS 24JAM - DROPBEAR 109 - WS LAWAS TANPA KEEPALIVE - OPTIMASI UNIVERSAL - NGINX FIX"
+echo "SNIFFING: $(grep -c '"sniffing"' /etc/xray/config.json) inbound (kudune 7) - TORRENT DIBLOKIR"
+echo "WES SEMPURNA - OS26 SWAP 2GB - NO MULTIPATH - 443 http/1.1 LOS 10000 - LOS 24JAM - DROPBEAR 109 - WS LAWAS TANPA KEEPALIVE - OPTIMASI UNIVERSAL - NGINX FIX GEOIP2 - TORRENT BLOCK"
