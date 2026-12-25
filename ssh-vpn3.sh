@@ -13,6 +13,7 @@
 # FIX BANNER FINAL: Link GitHub ditulis dewe neng BANNER_URL, auto lari GitHub, cat /etc/issue.net kanggo cek
 # FIX SYSLOG 15G/38G: BadVPN error mlebu syslog -> >/dev/null + rsyslog filter + logrotate 100M
 # FIX TORRENT SSH WS: FORWARD tok ora kenek SSH WS Dropbear 109. Saiki OUTPUT + FORWARD string match BitTorrent protocol + info_hash + DHT.
+# FIX RC-LOCAL: #!/bin/sh -e dibusak, kabeh || true, iptables-persistent dipasang disek, ipv6 ora ketimpa
 # =========================================
 
 clear
@@ -100,7 +101,7 @@ WantedBy=multi-user.target
 END
 
 cat > /etc/rc.local <<-END
-#!/bin/sh -e
+#!/bin/sh
 # rc.local
 # By default this script does nothing.
 exit 0
@@ -122,7 +123,7 @@ systemctl start rc-local.service >/dev/null 2>&1
 sleep 1
 echo -e "[ ${green}INFO$NC ] Disable ipv6"
 echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6 >/dev/null 2>&1
-sed -i '$ i\echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6' /etc/rc.local >/dev/null 2>&1
+sed -i '$ i\echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6 || true' /etc/rc.local >/dev/null 2>&1
 
 sleep 1
 echo -e "[ ${green}INFO$NC ] Set zona local time to Asia/Jakarta GMT+7"
@@ -138,8 +139,6 @@ cat /etc/issue.net
 
 # =========================================
 # BADVPN - FIX FINAL OS 24 + FIX SYSLOG 15G
-# Penyebab disk kebek: error BadVPN mlebu syslog ewonan/detik
-# Fix: >/dev/null + StandardOutput=null + rsyslog filter + logrotate 100M
 # =========================================
 cd
 echo -e "[ ${green}INFO$NC ] Installing badvpn for game support..."
@@ -205,7 +204,7 @@ systemctl start rc-local.service >/dev/null 2>&1
 systemctl restart rc-local.service >/dev/null 2>&1
 
 # =========================================
-# SSH - FIX OS 24: Port ojo tumpuk 3x + Banner ora dobel
+# SSH - FIX OS 24
 # =========================================
 echo -e "[ ${green}INFO$NC ] Settings SSH - FIX OS 24"
 sed -i '/^Port /d' /etc/ssh/sshd_config
@@ -332,7 +331,7 @@ RestartSec=5
 WantedBy=multi-user.target
 END
 (crontab -l 2>/dev/null | grep -v stunnel4; echo "@reboot sleep 15 && systemctl restart stunnel4") | crontab - 2>/dev/null || true
-grep -q "stunnel4" /etc/rc.local || sed -i 's/^exit 0/sleep 10 \&\& systemctl restart stunnel4\n\nexit 0/' /etc/rc.local
+grep -q "stunnel4" /etc/rc.local || sed -i 's#^exit 0#sleep 10 \&\& systemctl restart stunnel4 || true\n\nexit 0#' /etc/rc.local
 systemctl daemon-reload >/dev/null 2>&1
 systemctl enable stunnel4 >/dev/null 2>&1
 pkill -9 stunnel 2>/dev/null || true
@@ -443,9 +442,7 @@ cat /etc/issue.net
 
 echo -e "[ ${green}INFO$NC ] Set iptables - Anti Torrent SSH WS Dropbear 109 + Xray + OpenVPN"
 sleep 1
-# OUTPUT = SSH WS Dropbear 109/143/69, OpenSSH, Xray, BadVPN (proses lokal sing gawe koneksi metu)
-# FORWARD = OpenVPN/WireGuard (VPS dadi router)
-# Sing dicekel isi paket e, dudu port e, soale port torrent saiki acak
+DEBIAN_FRONTEND=noninteractive apt install -y iptables-persistent
 for CHAIN in OUTPUT FORWARD; do
   iptables -C $CHAIN -p tcp -m string --hex-string "|13|BitTorrent protocol" --algo bm -m comment --comment "ANTI-TORRENT-PEER" -j DROP 2>/dev/null || iptables -I $CHAIN -p tcp -m string --hex-string "|13|BitTorrent protocol" --algo bm -m comment --comment "ANTI-TORRENT-PEER" -j DROP 2>/dev/null || true
   iptables -C $CHAIN -p tcp -m string --string "info_hash" --algo bm -m comment --comment "ANTI-TORRENT-TRACKER" -j DROP 2>/dev/null || iptables -I $CHAIN -p tcp -m string --string "info_hash" --algo bm -m comment --comment "ANTI-TORRENT-TRACKER" -j DROP 2>/dev/null || true
@@ -465,18 +462,19 @@ iptables -L OUTPUT -n -v --line-numbers | grep ANTI-TORRENT || echo "⚠️ Anti
 
 grep -qx "/bin/false" /etc/shells || echo "/bin/false" >> /etc/shells
 grep -qx "/usr/sbin/nologin" /etc/shells || echo "/usr/sbin/nologin" >> /etc/shells
-cat >/etc/rc.local <<EOF
-#!/bin/sh -e
+cat >/etc/rc.local <<'EOF'
+#!/bin/sh
 # rc.local
-# By default this script does nothing.
-iptables -I INPUT -p udp --dport 5300 -j ACCEPT
-iptables -t nat -I PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300
-systemctl restart netfilter-persistent
-sleep 10 && systemctl restart stunnel4
-systemctl restart badvpn
+echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6 || true
+iptables -I INPUT -p udp --dport 5300 -j ACCEPT || true
+iptables -t nat -I PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300 || true
+systemctl restart netfilter-persistent || true
+sleep 10 && systemctl restart stunnel4 || true
+systemctl restart badvpn || true
 exit 0
 EOF
 chmod +x /etc/rc.local
+systemctl enable rc-local >/dev/null 2>&1
 
 sleep 1
 echo -e "[ ${green}INFO$NC ] Clearing trash"
