@@ -43,6 +43,7 @@ systemctl unmask haproxy 2>/dev/null; systemctl unmask haproxy.service 2>/dev/nu
 rm -f /etc/systemd/system/haproxy.service
 systemctl daemon-reload
 mkdir -p /var/www/html /var/log/nginx /etc/nginx/conf.d /etc/nginx/sites-enabled
+echo "HAPROXY SIMPLE ARYA" > /var/www/html/index.html
 rm -f /etc/nginx/modules-enabled/50-mod-http-geoip2.conf
 find /etc/nginx/modules-enabled -xtype l -delete 2>/dev/null || true
 cat > /etc/nginx/nginx.conf <<'NGINXMAIN_EOF'
@@ -79,8 +80,9 @@ systemctl stop haproxy nginx ws wstunnel 2>/dev/null || true
 systemctl disable ws wstunnel 2>/dev/null || true
 cat > /etc/nginx/conf.d/xray.conf <<'NGINX_EOF'
 server {
-  listen 81 ssl http2 default_server;
-  listen [::]:81 ssl http2 default_server;
+  listen 81 ssl default_server;
+  listen [::]:81 ssl default_server;
+  http2 on;
   server_name _;
   ssl_certificate /etc/xray/xray.crt;
   ssl_certificate_key /etc/xray/xray.key;
@@ -94,7 +96,7 @@ server {
 NGINX_EOF
 touch /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf
 rm -fr /etc/systemd/system/xray.service /etc/systemd/system/xray.service.d
-echo -e "[ ${green}INFO${NC} ] HAPROXY SIMPLE ANYAR - OS26 RAM2 CORE2 MAXCONN 10000 PORT 443/80/8880"
+echo -e "[ ${green}INFO${NC} ] HAPROXY SIMPLE ANYAR - OS26 MAXCONN 10000 PORT 443/80/8880"
 apt update -y
 apt install -y iptables iptables-persistent chrony curl socat xz-utils wget gnupg2 dnsutils lsb-release zip pwgen openssl netcat cron bash-completion ntpdate netcat-openbsd python3 dropbear 2>/dev/null || apt install -y chrony ntpdate netcat-openbsd python3 dropbear
 timedatectl set-timezone Asia/Jakarta
@@ -260,9 +262,10 @@ RestartSec=3
 WantedBy=multi-user.target
 SVC_EOF
 systemctl daemon-reload
-NBTHREAD=2
+NBTHREAD=$(nproc)
 cat > /etc/haproxy/haproxy.cfg <<HAPROXY_EOF
 # HAPROXY SIMPLE ANYAR ARYA - PORT 443/80/8880 - TIMEOUT 2JAM
+# 443 dipilah saka isi: SSH- = SSH, PRI = gRPC, /vless = WS
 global
     stats socket /run/haproxy/admin.sock mode 660 level admin expose-fd listeners
     stats timeout 30s
@@ -334,23 +337,27 @@ frontend multiports
     default_backend ssh-ws
 frontend bug-sni-terminator
     mode tcp
-    bind abns@haproxy-bug-sni accept-proxy ssl crt /etc/haproxy/hap.pem alpn http/1.1 tfo
+    bind abns@haproxy-bug-sni accept-proxy ssl crt /etc/haproxy/hap.pem alpn http/1.1,h2 tfo
     maxconn 10000
     tcp-request inspect-delay 2s
     tcp-request content accept if HTTP
-    acl is-vray-bug req.hdr(Sec-WebSocket-Key) -m found
-    acl is-ssh-payload payload(0,7) -m bin 5353482d322e30
-    use_backend ssh-ws-tcp if is-ssh-payload
-    use_backend recir_http if is-vray-bug
-    use_backend ssh-ws-tcp if HTTP
+    tcp-request content accept if { payload(0,3) -m str "PRI" }
+    tcp-request content accept if { payload(0,4) -m str "SSH-" }
+    acl is-ssh payload(0,4) -m str "SSH-"
+    acl is-h2c payload(0,3) -m str "PRI"
+    acl is-xray payload(0,64) -m sub /vless
+    acl is-xray payload(0,64) -m sub /vmess
+    acl is-xray payload(0,64) -m sub /trojan
+    acl is-xray payload(0,64) -m sub /ss-ws
+    use_backend ssh-ws-tcp if is-ssh
+    use_backend recir_h2 if is-h2c
+    use_backend recir_http if is-xray
     default_backend ssh-ws-tcp
-frontend grpc-terminator
+frontend h2-plain
     mode http
-    bind abns@haproxy-grpc accept-proxy ssl crt /etc/haproxy/hap.pem alpn h2,http/1.1 tfo
+    bind abns@haproxy-h2 accept-proxy proto h2 tfo
     option http-keep-alive
     option forwardfor
-    http-request set-header X-Real-IP %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
-    http-request set-header X-Forwarded-For %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
     maxconn 5000
     acl is-vless-grpc path_beg /vless-grpc
     acl is-vmess-grpc path_beg /vmess-grpc
@@ -369,9 +376,7 @@ frontend ssl
     tcp-request content capture req.ssl_sni len 100
     tcp-request content accept if { req.ssl_hello_type 1 }
     acl this_payload payload(0,7) -m bin 5353482d322e30
-    acl is-h2 req.ssl_alpn -m sub h2
     use_backend ssh-ws-tcp if this_payload
-    use_backend recir_grpc if is-h2
     default_backend recir_bug_sni
 backend recir_http
     mode tcp
@@ -385,10 +390,10 @@ backend recir_bug_sni
     mode tcp
     balance leastconn
     server loopback-for-bug abns@haproxy-bug-sni send-proxy-v2 check maxconn 5000
-backend recir_grpc
+backend recir_h2
     mode tcp
     balance leastconn
-    server loopback-for-grpc abns@haproxy-grpc send-proxy-v2 check maxconn 5000
+    server loopback-for-h2 abns@haproxy-h2 send-proxy-v2 check maxconn 5000
 backend vless-ws
     mode http
     balance leastconn
@@ -828,7 +833,7 @@ for p in vless vmess trojan-ws ss-ws; do
   curl -s -o /dev/null -w "$p 8880: %{http_code} (101=bener)\n" -m 5 http://127.0.0.1:8880/$p -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Sec-WebSocket-Version: 13"
   curl -sk -o /dev/null -w "$p 443: %{http_code} (101=bener)\n" -m 5 https://$DOMAIN/$p -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Sec-WebSocket-Version: 13"
 done
-curl -sk -o /dev/null -w "NGINX 81 SSL: %{http_code} (200/404=bener)\n" -m 3 https://127.0.0.1:81/
+curl -sk -o /dev/null -w "NGINX 81 SSL: %{http_code} (200=bener)\n" -m 3 https://127.0.0.1:81/
 ss -tlnp | grep -E ':443 |:80 |:8880 ' || echo "PORT PUBLIK GAGAL!"
 cat /etc/xray/port.conf
 mkdir -p /etc/systemd/journald.conf.d
@@ -842,4 +847,4 @@ systemctl restart systemd-journald
 (crontab -l 2>/dev/null | grep -v "journalctl --vacuum"; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
 echo "SNIFFING: $(grep -c '"sniffing"' /etc/xray/config.json) inbound (kudune 8) - TORRENT DIBLOKIR"
-echo "HAPROXY SIMPLE ANYAR WES DADI - PORT 443/80/8880 - GRPC MLEBU 443 - SS ON - SSH 10015 - TIMEOUT 2JAM - NGINX MUNG WEB 81"
+echo "HAPROXY SIMPLE ANYAR WES DADI - PORT 443/80/8880 - GRPC MLEBU 443 - SS ON - SSH 10015 - SSH BUG SNI DIRECT ON - TIMEOUT 2JAM"
