@@ -81,12 +81,8 @@ email=setyaaries9@gmail.com
 
 wget -q -O /etc/pam.d/common-password "https://raw.githubusercontent.com/kayu55/aku/main/tools/password"
 chmod +x /etc/pam.d/common-password
-cd
 clear
-systemctl stop ws-stunnel 2>/dev/null || true
-rm -f /usr/local/bin/ws-stunnel /etc/systemd/system/ws-stunnel.service
-systemctl daemon-reload >/dev/null 2>&1
-clear
+
 cd
 
 # =========================================
