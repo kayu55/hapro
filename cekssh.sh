@@ -1,8 +1,8 @@
 #!/bin/bash
+#multifungsi
 # Color
 y='\033[1;33m'
 f="\033[1;97;41m"
-y='\033[1;33m' #yellow
 UK="\033[0;34m"
 WHITE="\033[1;37m"
 RED="\e[91;1m"
@@ -13,14 +13,14 @@ clear
 echo " "
 echo " "
 systemctl reload ssh 2>/dev/null || true
-journalctl -u dropbear -u ssh --no-pager --since "today" 2>/dev/null > /tmp/cek-journal.txt
-if [ -e "/var/log/auth.log" ]; then
-  cat /var/log/auth.log >> /tmp/cek-journal.txt
+# auth.log gawe sshd, syslog gawe dropbear upray (-E), woco loro-lorone
+cat /var/log/auth.log /var/log/syslog 2>/dev/null > /tmp/cek-journal.txt
+if [ ! -s /tmp/cek-journal.txt ]; then
+  journalctl -u dropbear -u ssh --no-pager --since "today" 2>/dev/null > /tmp/cek-journal.txt
 fi
 LOG="/tmp/cek-journal.txt"
 
 # REAL-TIME DROPBEAR: PID induk = pgrep paling tuwo, buak kui tok
-# Sisane = user seng lagi konek SAAT INI. Nek disconnect, PID e ilang, user e langsung ilang.
 MAIN_PID=$(pgrep -o dropbear 2>/dev/null)
 data=( `ps aux | grep -i dropbear | grep -v grep | awk '{print $2}' | grep -v "^${MAIN_PID}$"`);
 echo -e "${UK}┌──────────────────────────────────────────┐${NC}"
@@ -33,8 +33,8 @@ for PID in "${data[@]}"
 do
             cat /tmp/login-db.txt | grep "dropbear\[$PID\]" > /tmp/login-db-pid.txt;
             NUM=`cat /tmp/login-db-pid.txt | wc -l`;
-            USER=`cat /tmp/login-db-pid.txt | awk -F"for " '{print $2}' | awk '{print $1}' | tr -d "'"`;
-            IP=`cat /tmp/login-db-pid.txt | awk -F"from " '{print $2}' | awk '{print $1}' | cut -d: -f1`;
+            USER=`cat /tmp/login-db-pid.txt | awk -F"for " '{print $2}' | awk '{print $1}' | tr -d "'" | tail -1`;
+            IP=`cat /tmp/login-db-pid.txt | awk -F"from " '{print $2}' | awk '{print $1}' | cut -d: -f1 | tail -1`;
             if [ $NUM -ge 1 ]; then
                     echo -e "${WHITE}$PID - $USER - $IP${NC}";
                     FOUND=1
@@ -56,8 +56,8 @@ for PID in "${data[@]}"
 do
             cat /tmp/login-db.txt | grep "sshd\[$PID\]" > /tmp/login-db-pid.txt;
             NUM=`cat /tmp/login-db-pid.txt | wc -l`;
-            USER=`cat /tmp/login-db-pid.txt | awk -F"for " '{print $2}' | awk '{print $1}'`;
-            IP=`cat /tmp/login-db-pid.txt | awk -F"for " '{print $2}' | awk '{print $3}'`;
+            USER=`cat /tmp/login-db-pid.txt | awk -F"for " '{print $2}' | awk '{print $1}' | tail -1`;
+            IP=`cat /tmp/login-db-pid.txt | awk -F"for " '{print $2}' | awk '{print $3}' | tail -1`;
             if [ $NUM -ge 1 ]; then
                     echo -e "${WHITE}$PID - $USER - $IP${NC}";
                     FOUND2=1
@@ -81,7 +81,7 @@ fi
 if [ -f "/etc/openvpn/server/openvpn-udp.log" ] && grep -q "^CLIENT_LIST" /etc/openvpn/server/openvpn-udp.log; then
 echo " "
 echo -e "${UK}┌──────────────────────────────────────────┐${NC}"
-echo -e "    ${WHITE}sername  |  IP Address  |  Connected ${NC}"
+echo -e "  ${WHITE}  Username  |  IP Address  |  Connected ${NC}"
 echo -e "${UK}└──────────────────────────────────────────┘${NC}"
             cat /etc/openvpn/server/openvpn-udp.log | grep -w "^CLIENT_LIST" | cut -d ',' -f 2,3,8 | sed -e 's/,/      /g' > /tmp/vpn-login-udp.txt
             cat /tmp/vpn-login-udp.txt

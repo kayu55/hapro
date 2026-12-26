@@ -97,6 +97,15 @@ NGINX_EOF
 touch /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf
 rm -fr /etc/systemd/system/xray.service /etc/systemd/system/xray.service.d
 echo -e "[ ${green}INFO${NC} ] HAPROXY SIMPLE ANYAR - OS26 MAXCONN 10000 PORT 443/80/8880"
+# DROPBEAR OJO REBUTAN PORT 22 KARO SSHD - override digawe sakdurunge install, ben reboot aman neng OS opo ae
+mkdir -p /etc/systemd/system/dropbear.service.d
+cat > /etc/systemd/system/dropbear.service.d/banner.conf <<'DROPBEAR_EOF'
+[Service]
+ExecStart=
+ExecStart=/usr/sbin/dropbear -F -E -b /etc/issue.net -p 143 -W 65536 -p 109 -p 69 -I 0
+DROPBEAR_EOF
+touch /etc/issue.net
+systemctl daemon-reload
 apt update -y
 apt install -y iptables iptables-persistent chrony curl socat xz-utils wget gnupg2 dnsutils lsb-release zip pwgen openssl netcat cron bash-completion ntpdate netcat-openbsd python3 dropbear 2>/dev/null || apt install -y chrony ntpdate netcat-openbsd python3 dropbear
 timedatectl set-timezone Asia/Jakarta
@@ -114,7 +123,10 @@ if [ -f /etc/default/dropbear ]; then
 fi
 sysctl -p 2>/dev/null || true
 sysctl -p /etc/sysctl.d/99-optimasi.conf 2>/dev/null || true
+systemctl daemon-reload
+systemctl enable dropbear ssh 2>/dev/null || true
 systemctl restart ssh dropbear 2>/dev/null || true
+ss -tlnp | grep dropbear || echo "DROPBEAR GAGAL! Cek: journalctl -u dropbear --no-pager"
 timedatectl set-ntp true 2>/dev/null
 systemctl enable chrony 2>/dev/null || true
 systemctl restart chrony 2>/dev/null || true
@@ -159,20 +171,18 @@ systemctl start haproxy; systemctl restart xray haproxy nginx
 RENEW_EOF
 chmod +x /usr/local/bin/ssl_renew.sh
 if ! grep -q 'ssl_renew.sh' /var/spool/cron/crontabs/root 2>/dev/null; then (crontab -l 2>/dev/null; echo "0 0 */5 * * /usr/local/bin/ssl_renew.sh") | crontab -; fi
-echo -e "${green}HAPROXY SIMPLE - WS + GRPC 443 - SS ON - SSH 10015 - TIMEOUT 2JAM${NC}"
+echo -e "${green}HAPROXY SIMPLE - WS + GRPC 443 - SSH 10015 - TIMEOUT 2JAM${NC}"
 mkdir -p /usr/bin/xray /etc/xray /usr/local/etc/xray
-vless=10001; vmess=10002; trojanws=10003; ssws=10004
-vlessgrpc=10005; vmessgrpc=10006; trojangrpc=10007; ssgrpc=10008
+vless=10001; vmess=10002; trojanws=10003
+vlessgrpc=10005; vmessgrpc=10006; trojangrpc=10007
 cat > /etc/xray/port.conf <<PORT_EOF
 PUBLIC     : 443 80 8880
 VLESS WS   : $vless
 VMESS WS   : $vmess
 TROJAN WS  : $trojanws
-SS WS      : $ssws
 VLESS GRPC : $vlessgrpc
 VMESS GRPC : $vmessgrpc
 TROJAN GRPC: $trojangrpc
-SS GRPC    : $ssgrpc
 SSH WS     : 10015
 PORT_EOF
 if ! bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install; then echo "Instalasi Xray gagal."; exit 1; fi
@@ -323,7 +333,6 @@ frontend multiports
     acl is-vless path_beg /vless
     acl is-vmess path_beg /vmess
     acl is-trojan-ws path_beg /trojan-ws
-    acl is-ss-ws path_beg /ss-ws
     acl is-trojan path_beg /trojan
     acl is-connect method CONNECT
     acl is-delete-patch method DELETE PATCH
@@ -331,7 +340,6 @@ frontend multiports
     use_backend vless-ws if is-vless
     use_backend vmess-ws if is-vmess
     use_backend trojan-ws if is-trojan-ws
-    use_backend ss-ws if is-ss-ws
     use_backend trojan-ws if is-trojan
     use_backend ssh-ws if is-connect
     default_backend ssh-ws
@@ -348,7 +356,6 @@ frontend bug-sni-terminator
     acl is-xray payload(0,64) -m sub /vless
     acl is-xray payload(0,64) -m sub /vmess
     acl is-xray payload(0,64) -m sub /trojan
-    acl is-xray payload(0,64) -m sub /ss-ws
     use_backend ssh-ws-tcp if is-ssh
     use_backend recir_h2 if is-h2c
     use_backend recir_http if is-xray
@@ -362,11 +369,9 @@ frontend h2-plain
     acl is-vless-grpc path_beg /vless-grpc
     acl is-vmess-grpc path_beg /vmess-grpc
     acl is-trojan-grpc path_beg /trojan-grpc
-    acl is-ss-grpc path_beg /ss-grpc
     use_backend vless-grpc if is-vless-grpc
     use_backend vmess-grpc if is-vmess-grpc
     use_backend trojan-grpc if is-trojan-grpc
-    use_backend ss-grpc if is-ss-grpc
     default_backend ssh-ws
 frontend ssl
     mode tcp
@@ -409,11 +414,6 @@ backend trojan-ws
     balance leastconn
     option http-keep-alive
     server trojan1 127.0.0.1:$trojanws check maxconn 3000
-backend ss-ws
-    mode http
-    balance leastconn
-    option http-keep-alive
-    server ss1 127.0.0.1:$ssws check maxconn 3000
 backend vless-grpc
     mode http
     balance leastconn
@@ -429,11 +429,6 @@ backend trojan-grpc
     balance leastconn
     option http-keep-alive
     server trojan-grpc1 127.0.0.1:$trojangrpc proto h2 check maxconn 2000
-backend ss-grpc
-    mode http
-    balance leastconn
-    option http-keep-alive
-    server ss-grpc1 127.0.0.1:$ssgrpc proto h2 check maxconn 2000
 backend ssh-ws-tcp
     mode tcp
     balance leastconn
@@ -561,36 +556,6 @@ cat > /etc/xray/config.json <<XRAY_EOF
     },
     {
       "listen": "127.0.0.1",
-      "port": $ssws,
-      "protocol": "shadowsocks",
-      "settings": {
-        "clients": [
-          {
-            "password": "${uuid}",
-            "method": "aes-128-gcm"
-#ssws
-          }
-        ],
-        "network": "tcp,udp"
-      },
-      "sniffing": {
-        "enabled": true,
-        "destOverride": [
-          "http",
-          "tls",
-          "quic"
-        ],
-        "routeOnly": true
-      },
-      "streamSettings": {
-        "network": "ws",
-        "wsSettings": {
-          "path": "/ss-ws"
-        }
-      }
-    },
-    {
-      "listen": "127.0.0.1",
       "port": $vlessgrpc,
       "protocol": "vless",
       "settings": {
@@ -672,36 +637,6 @@ cat > /etc/xray/config.json <<XRAY_EOF
         "network": "grpc",
         "grpcSettings": {
           "serviceName": "trojan-grpc"
-        }
-      }
-    },
-    {
-      "listen": "127.0.0.1",
-      "port": $ssgrpc,
-      "protocol": "shadowsocks",
-      "settings": {
-        "clients": [
-          {
-            "password": "${uuid}",
-            "method": "aes-128-gcm"
-#ssgrpc
-          }
-        ],
-        "network": "tcp,udp"
-      },
-      "sniffing": {
-        "enabled": true,
-        "destOverride": [
-          "http",
-          "tls",
-          "quic"
-        ],
-        "routeOnly": true
-      },
-      "streamSettings": {
-        "network": "grpc",
-        "grpcSettings": {
-          "serviceName": "ss-grpc"
         }
       }
     }
@@ -821,14 +756,14 @@ Restart=always
 RestartSec=3
 OVERRIDE_EOF
 systemctl daemon-reload
-systemctl enable xray haproxy nginx ws-stunnel 2>/dev/null
+systemctl enable xray haproxy nginx ws-stunnel dropbear ssh 2>/dev/null
 nginx -t && systemctl restart nginx; sleep 1
 systemctl restart xray haproxy ws-stunnel 2>/dev/null; sleep 2
 systemctl restart dropbear 2>/dev/null; sleep 1
 ss -tlnp | grep -E '109|10015|81' || echo "DROPBEAR 109 / WS 10015 / NGINX 81 GAGAL!"
-echo -e "[ ${GREEN}ok${NC} ] STATUS: XRAY=$(systemctl is-active xray) HAPROXY=$(systemctl is-active haproxy) NGINX=$(systemctl is-active nginx) WS-STUNNEL=$(systemctl is-active ws-stunnel)"
+echo -e "[ ${GREEN}ok${NC} ] STATUS: XRAY=$(systemctl is-active xray) HAPROXY=$(systemctl is-active haproxy) NGINX=$(systemctl is-active nginx) WS-STUNNEL=$(systemctl is-active ws-stunnel) DROPBEAR=$(systemctl is-active dropbear)"
 DOMAIN=$(cat /etc/xray/domain 2>/dev/null)
-for p in vless vmess trojan-ws ss-ws; do
+for p in vless vmess trojan-ws; do
   curl -s -o /dev/null -w "$p 80: %{http_code} (101=bener)\n" -m 5 http://127.0.0.1:80/$p -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Sec-WebSocket-Version: 13"
   curl -s -o /dev/null -w "$p 8880: %{http_code} (101=bener)\n" -m 5 http://127.0.0.1:8880/$p -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Sec-WebSocket-Version: 13"
   curl -sk -o /dev/null -w "$p 443: %{http_code} (101=bener)\n" -m 5 https://$DOMAIN/$p -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Sec-WebSocket-Version: 13"
@@ -846,5 +781,5 @@ JOURNAL_EOF
 systemctl restart systemd-journald
 (crontab -l 2>/dev/null | grep -v "journalctl --vacuum"; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
-echo "SNIFFING: $(grep -c '"sniffing"' /etc/xray/config.json) inbound (kudune 8) - TORRENT DIBLOKIR"
-echo "HAPROXY SIMPLE ANYAR WES DADI - PORT 443/80/8880 - GRPC MLEBU 443 - SS ON - SSH 10015 - SSH BUG SNI DIRECT ON - TIMEOUT 2JAM"
+echo "SNIFFING: $(grep -c '"sniffing"' /etc/xray/config.json) inbound (kudune 6) - TORRENT DIBLOKIR"
+echo "HAPROXY SIMPLE ANYAR WES DADI - PORT 443/80/8880 - GRPC MLEBU 443 - SSH 10015 - SSH BUG SNI DIRECT ON - TIMEOUT 2JAM - REBOOT AMAN - TANPA SS"
