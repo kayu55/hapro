@@ -65,7 +65,7 @@ NET=$(ip -o $ANU -4 route show to default | awk '{print $5}');
 source /etc/os-release
 ver=$VERSION_ID
 
-BANNER_URL="https://raw.githubusercontent.com/kayu55/aku/main/ssh/issue.net"
+BANNER_URL="https://raw.githubusercontent.com/kayu55/hapro/main/ssh/issue.net"
 
 country=ID
 state=Indonesia
