@@ -371,15 +371,13 @@ wget -q -O /usr/bin/trialtrojan "https://raw.githubusercontent.com/kayu55/aku/ma
 #wget -q -O /usr/bin/autoreboot "https://raw.githubusercontent.com/kayu55/aku/main/options/autoreboot.sh"
 wget -q -O /usr/bin/restart "https://raw.githubusercontent.com/kayu55/hapro/main/menus/restart.sh"
 wget -q -O /usr/bin/tendang "https://raw.githubusercontent.com/kayu55/hapro/main/tendang.sh"
-wget -q -O /usr/bin/clearlog "https://raw.githubusercontent.com/kayu55/aku/main/options/clearlog.sh"
+wget -q -O /usr/bin/cleaner "https://raw.githubusercontent.com/kayu55/hapro/main/cleaner.sh"
 wget -q -O /usr/bin/running "https://raw.githubusercontent.com/kayu55/hapro/main/running.sh"
 wget -q -O /usr/bin/speedtest "https://raw.githubusercontent.com/kayu55/aku/main/tools/speedtest_cli.py"
-wget -q -O /usr/bin/menu-backup "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-backup.sh"
 wget -q -O /usr/bin/xp "https://raw.githubusercontent.com/kayu55/aku/main/xp.sh"
 wget -q -O /usr/bin/addhost "https://raw.githubusercontent.com/kayu55/hapro/main/addhost.sh"
 
 wget -q -O /usr/bin/certxray "https://raw.githubusercontent.com/kayu55/hapro/main/cf.sh"
-wget -q -O /usr/bin/menu-set "https://raw.githubusercontent.com/kayu55/aku/main/menu/menu-set.sh"
 wget -q -O /usr/bin/create_vmess "https://raw.githubusercontent.com/kayu55/aku/main/create_vmess.sh"
 wget -q -O /usr/bin/create_vless "https://raw.githubusercontent.com/kayu55/aku/main/create_vless.sh"
 wget -q -O /usr/bin/create_trojan "https://raw.githubusercontent.com/kayu55/aku/main/create_trojan.sh"
@@ -393,7 +391,6 @@ wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/b
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekvps.sh -O /usr/bin/cekvps && sed -i 's/\r$//' /usr/bin/cekvps
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/babi.sh -O /usr/bin/babi && sed -i 's/\r$//' /usr/bin/babi
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekssh.sh -O /usr/bin/cekssh && sed -i 's/\r$//' /usr/bin/cekssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cleaner.sh -O /usr/bin/cleaner && sed -i 's/\r$//' /usr/bin/cleaner
 
 chmod +x /usr/bin/create_vmess
 chmod +x /usr/bin/create_vless
@@ -406,14 +403,11 @@ chmod +x /usr/bin/trialtrojan
 #chmod +x /usr/bin/autoreboot
 chmod +x /usr/bin/restart
 chmod +x /usr/bin/tendang
-chmod +x /usr/bin/clearlog
 chmod +x /usr/bin/running
 chmod +x /usr/bin/speedtest
-chmod +x /usr/bin/menu-backup
 chmod +x /usr/bin/xp
 chmod +x /usr/bin/addhost
 chmod +x /usr/bin/certxray
-chmod +x /usr/bin/menu-set
 chmod +x /usr/bin/autodel
 chmod +x /usr/bin/backup
 chmod +x /usr/bin/restore
@@ -448,7 +442,7 @@ END
 cat > /etc/cron.d/cl_otm <<-END
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-0 3 * * * root /usr/bin/clearlog
+0 3 * * * root /usr/bin/cleaner
 END
 cat > /home/re_otm <<-END
 7
@@ -492,7 +486,7 @@ echo  "   >>> Service & Port"  | tee -a log-install.txt
 echo  "   - OpenSSH                 : 22, 2253"  | tee -a log-install.txt
 echo  "   - SSH Websocket           : 80" | tee -a log-install.txt
 echo  "   - SSH SSL Websocket       : 443" | tee -a log-install.txt
-echo  "   - Stunnel4                : 443, 444, 445, 447, 777" | tee -a log-install.txt
+echo  "   - Stunnel4                : 443, 444, 447" | tee -a log-install.txt
 echo  "   - Dropbear                : 109, 143" | tee -a log-install.txt
 echo  "   - Badvpn                  : 7100-7300" | tee -a log-install.txt
 echo  "   - Nginx                   : 81" | tee -a log-install.txt
