@@ -1,27 +1,23 @@
 #!/bin/bash
 clear
-echo "Cleaning log OS 26..."
-
-# 1. IKI KUNCINE OS 26 - Resiki Journal, dudu file .log
-journalctl --vacuum-size=10M --vacuum-time=1d
-journalctl --rotate
-journalctl --vacuum-size=10M
-
-# 2. Resiki file .log lawas (ben tetep resik)
-find /var/log/ -type f -name '*.log' -exec truncate -s 0 {} \;
-find /var/log/ -type f -name '*.err' -exec truncate -s 0 {} \;
-find /var/log/ -type f -name 'mail.*' -exec truncate -s 0 {} \;
-
-# 3. Resiki log Xray / Nginx / HAProxy nek enek
-truncate -s 0 /var/log/xray/*.log 2>/dev/null
-truncate -s 0 /var/log/nginx/*.log 2>/dev/null
-truncate -s 0 /var/log/haproxy*.log 2>/dev/null
-truncate -s 0 /var/log/syslog /var/log/btmp /var/log/messages /var/log/debug 2>/dev/null
-
-# 4. Resiki cache apt ben longgar
-apt clean 2>/dev/null
-
+for log in $(find /var/log -type f \( -name '*.log' -o -name '*.err' -o -name 'mail.*' \)); do
+echo "$log clear"
+truncate -s 0 "$log"
+done
+for log in $(find /var/log -type f \( -name '*.gz' -o -name '*.1' -o -name '*.old' \)); do
+echo "$log delete"
+rm -f "$log"
+done
+for log in /var/log/syslog /var/log/auth.log /var/log/messages /var/log/debug /var/log/btmp /var/log/wtmp /var/log/lastlog; do
+if [ -f "$log" ]; then
+echo "$log clear"
+truncate -s 0 "$log"
+fi
+done
+echo "journal clear"
+journalctl --rotate >/dev/null 2>&1
+journalctl --vacuum-time=1s >/dev/null 2>&1
 echo ""
 echo "Successfully clean log at $(date)"
-sleep 1
+sleep 2
 menu
