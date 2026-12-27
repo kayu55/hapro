@@ -418,7 +418,8 @@ chmod +x /usr/bin/cekssh
 chmod +x /usr/bin/cleaner
 chmod +x /usr/bin/menu-set
 chmod +x /usr/bin/menu-backup
-
+rm /etc/cron.d/xp_otm
+grep -rn xp /etc/crontab /etc/cron.d/ 2>/dev/null
 cat > /etc/cron.d/cl_otm <<-END
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
@@ -437,12 +438,7 @@ END
 cat > /etc/cron.d/xp_otm <<-END
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-0 2 * * * root /usr/bin/xp
-END
-cat > /etc/cron.d/cl_otm <<-END
-SHELL=/bin/sh
-PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-0 3 * * * root /usr/bin/cleaner
+0 4 * * * root /usr/bin/xp
 END
 cat > /home/re_otm <<-END
 7
@@ -524,7 +520,7 @@ rm -fr ssh-vpn4.sh
 cd  /usr/bin
 rm -fr HAPSIMPLE.sh
 cd
-rm -fr /root/setup4.sh
+rm -fr /root/setup5.sh
 rm -fr /root/set-br.sh
 rm -fr /root/domain
 rm -fr /root/drop.sh
