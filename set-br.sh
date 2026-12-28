@@ -34,8 +34,8 @@ apt install -y $pkgs > /dev/null 2>&1
 else
 echo -e "[ ${green}INFO${NC} ] Already Installed... "
 fi
-echo -e "[ ${green}INFO${NC} ] Creating service... "
-echo -e "[ ${green}INFO${NC} ] Downloading files... "
+#echo -e "[ ${green}INFO${NC} ] Creating service... "
+echo -e "[ ${green}INFO${NC} ] Restart Cron... "
 service cron restart > /dev/null 2>&1
 
 rm -f /root/set-br.sh
