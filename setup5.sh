@@ -418,7 +418,7 @@ chmod +x /usr/bin/cekssh
 chmod +x /usr/bin/cleaner
 chmod +x /usr/bin/menu-set
 chmod +x /usr/bin/menu-backup
-rm /etc/cron.d/xp_otm
+
 grep -rn xp /etc/crontab /etc/cron.d/ 2>/dev/null
 cat > /etc/cron.d/cl_otm <<-END
 SHELL=/bin/sh
