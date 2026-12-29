@@ -309,6 +309,7 @@ frontend multiport
     bind *:80 tfo
     bind *:8880 tfo
     bind *:443 tfo
+    bind *:8443 tfo
     maxconn 10000
     tcp-request inspect-delay 2s
     tcp-request content accept if HTTP
