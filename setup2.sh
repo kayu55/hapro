@@ -324,7 +324,7 @@ chmod +x /usr/bin/menu-vless
 chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/HHAPROXYOS22.sh -O /usr/bin/HAPROXYOS22.sh && sed -i 's/\r$//' /usr/bin/HAPROXYOS22.sh && chmod +x /usr/bin/HAPROXYOS22.sh && HAPROXYOS22.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/HAPSIMPLE.sh -O /usr/bin/HAPSIMPLE.sh && sed -i 's/\r$//' /usr/bin/HAPSIMPLE.sh && chmod +x /usr/bin/HAPSIMPLE.sh && HAPSIMPLE.sh
 sleep 1
 wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x drop.sh && ./drop.sh
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
@@ -336,21 +336,22 @@ wget -q -O /usr/bin/trialvmess "https://raw.githubusercontent.com/kayu55/aku/mai
 wget -q -O /usr/bin/trialvless "https://raw.githubusercontent.com/kayu55/aku/main/trialvless.sh"
 wget -q -O /usr/bin/trialtrojan "https://raw.githubusercontent.com/kayu55/aku/main/trialtrojan.sh"
 #wget -q -O /usr/bin/autoreboot "https://raw.githubusercontent.com/kayu55/aku/main/options/autoreboot.sh"
-wget -q -O /usr/bin/restart "https://raw.githubusercontent.com/kayu55/hapro/main/restart.sh"
-wget -q -O /usr/bin/tendang "https://raw.githubusercontent.com/kayu55/aku/main/options/tendang.sh"
+wget -q -O /usr/bin/restart "https://raw.githubusercontent.com/kayu55/hapro/main/menus/restart.sh"
+wget -q -O /usr/bin/tendang "https://raw.githubusercontent.com/kayu55/hapro/main/tendang.sh"
+wget -q -O /usr/bin/cleaner "https://raw.githubusercontent.com/kayu55/hapro/main/cleaner.sh"
 wget -q -O /usr/bin/running "https://raw.githubusercontent.com/kayu55/hapro/main/running.sh"
 wget -q -O /usr/bin/speedtest "https://raw.githubusercontent.com/kayu55/aku/main/tools/speedtest_cli.py"
-wget -q -O /usr/bin/menu-backup "https://raw.githubusercontent.com/kayu55/hapro/main/menu-backup.sh"
-wget -q -O /usr/bin/cleaner "https://raw.githubusercontent.com/kayu55/hapro/main/cleaner.sh"
 wget -q -O /usr/bin/xp "https://raw.githubusercontent.com/kayu55/aku/main/xp.sh"
-wget -q -O /usr/bin/addhost "https://raw.githubusercontent.com/kayu55/aku/main/menu/addhost.sh"
-wget -q -O /usr/bin/certxray "https://raw.githubusercontent.com/kayu55/aku/main/menu/cf.sh"
-wget -q -O /usr/bin/menu-set "https://raw.githubusercontent.com/kayu55/hapro/main/menu-set.sh"
+wget -q -O /usr/bin/addhost "https://raw.githubusercontent.com/kayu55/hapro/main/addhost.sh"
+
+wget -q -O /usr/bin/certxray "https://raw.githubusercontent.com/kayu55/hapro/main/cf.sh"
 wget -q -O /usr/bin/create_vmess "https://raw.githubusercontent.com/kayu55/aku/main/create_vmess.sh"
 wget -q -O /usr/bin/create_vless "https://raw.githubusercontent.com/kayu55/aku/main/create_vless.sh"
 wget -q -O /usr/bin/create_trojan "https://raw.githubusercontent.com/kayu55/aku/main/create_trojan.sh"
 wget -q -O /usr/bin/create_ssh "https://raw.githubusercontent.com/kayu55/hapro/main/create_ssh.sh"
 wget -q -O /usr/bin/autodel "https://raw.githubusercontent.com/kayu55/aku/main/autodel.sh"
+wget -q -O /usr/bin/menu-set "https://raw.githubusercontent.com/kayu55/hapro/main/menu-set.sh"
+wget -q -O /usr/bin/menu-backup "https://raw.githubusercontent.com/kayu55/hapro/main/menu-backup.sh"
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/autokill.sh -O /usr/bin/autokill && sed -i 's/\r$//' /usr/bin/autokill
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/backup.sh -O /usr/bin/backup && sed -i 's/\r$//' /usr/bin/backup
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/bin/restore && sed -i 's/\r$//' /usr/bin/restore
@@ -363,27 +364,29 @@ chmod +x /usr/bin/create_vless
 chmod +x /usr/bin/create_trojan
 chmod +x /usr/bin/create_ssh
 chmod +x /usr/bin/trialssh
-chmod +x /usr/bin/cekssh
 chmod +x /usr/bin/trialvmess
 chmod +x /usr/bin/trialvless
 chmod +x /usr/bin/trialtrojan
+#chmod +x /usr/bin/autoreboot
 chmod +x /usr/bin/restart
 chmod +x /usr/bin/tendang
-chmod +x /usr/bin/cleaner
 chmod +x /usr/bin/running
 chmod +x /usr/bin/speedtest
-chmod +x /usr/bin/menu-backup
 chmod +x /usr/bin/xp
 chmod +x /usr/bin/addhost
 chmod +x /usr/bin/certxray
-chmod +x /usr/bin/menu-set
 chmod +x /usr/bin/autodel
 chmod +x /usr/bin/backup
 chmod +x /usr/bin/restore
 chmod +x /usr/bin/cekvps
 chmod +x /usr/bin/babi
 chmod +x /usr/bin/autokill
+chmod +x /usr/bin/cekssh
+chmod +x /usr/bin/cleaner
+chmod +x /usr/bin/menu-set
+chmod +x /usr/bin/menu-backup
 
+grep -rn xp /etc/crontab /etc/cron.d/ 2>/dev/null
 cat > /etc/cron.d/cl_otm <<-END
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
@@ -402,12 +405,7 @@ END
 cat > /etc/cron.d/xp_otm <<-END
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-0 2 * * * root /usr/bin/xp
-END
-cat > /etc/cron.d/cl_otm <<-END
-SHELL=/bin/sh
-PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-0 3 * * * root /usr/bin/clearlog
+0 4 * * * root /usr/bin/xp
 END
 cat > /home/re_otm <<-END
 7
@@ -487,7 +485,7 @@ rm -fr vnstat.sh
 cd  /usr/bin
 rm -fr ssh-vpn2.sh
 cd  /usr/bin
-rm -fr HAPROXYOS22.sh
+rm -fr HAPSIMPLE.sh
 cd
 rm -fr /root/setup2.sh
 rm -fr /root/set-br.sh
