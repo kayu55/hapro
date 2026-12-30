@@ -299,11 +299,11 @@ defaults
     option dontlognull
     option http-keep-alive
     timeout connect 5s
-    timeout client 2h
-    timeout server 2h
+    timeout client 10m
+    timeout server 10m
     timeout http-request 10s
     timeout http-keep-alive 10s
-    timeout tunnel 2h
+    timeout tunnel 10m
 frontend multiport
     mode tcp
     bind *:80 tfo
@@ -433,16 +433,16 @@ backend trojan-grpc
 backend ssh-ws-tcp
     mode tcp
     balance leastconn
-    timeout tunnel 2h
-    timeout server 2h
+    timeout tunnel 10m
+    timeout server 10m
     server ssh-tcp1 127.0.0.1:10015
 backend ssh-ws
     mode http
     balance leastconn
     option http-keep-alive
     option forwardfor
-    timeout tunnel 2h
-    timeout server 2h
+    timeout tunnel 10m
+    timeout server 10m
     server ssh1 127.0.0.1:10015 check maxconn 5000
 HAPROXY_EOF
 cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem
@@ -508,9 +508,9 @@ cat > /etc/xray/config.json <<XRAY_EOF
             "id": "${uuid}",
             "alterId": 0
 #vmess
-          }
-        ]
-      },
+             }
+          ]
+       },
       "sniffing": {
         "enabled": true,
         "destOverride": [
@@ -594,9 +594,9 @@ cat > /etc/xray/config.json <<XRAY_EOF
             "id": "${uuid}",
             "alterId": 0
 #vmessgrpc
-          }
-        ]
-      },
+             }
+          ]
+       },
       "sniffing": {
         "enabled": true,
         "destOverride": [
