@@ -295,11 +295,11 @@ defaults
     option dontlognull
     option http-keep-alive
     timeout connect 5s
-    timeout client 30m
-    timeout server 30m
+    timeout client 10m
+    timeout server 10m
     timeout http-request 10s
     timeout http-keep-alive 10s
-    timeout tunnel 30m
+    timeout tunnel 10m
 frontend multiport
     mode tcp
     bind *:80 tfo
@@ -322,7 +322,7 @@ frontend multiports
     mode http
     bind abns@haproxy-http accept-proxy tfo
     option http-keep-alive
-    option accept-invalid-http-request
+    option accept-unsafe-violations-in-http-request
     option forwardfor
     http-request set-header X-Real-IP %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
     http-request set-header X-Forwarded-For %[req.hdr(CF-Connecting-IP)] if { req.hdr(CF-Connecting-IP) -m found }
@@ -429,16 +429,16 @@ backend trojan-grpc
 backend ssh-ws-tcp
     mode tcp
     balance leastconn
-    timeout tunnel 30m
-    timeout server 30m
+    timeout tunnel 10m
+    timeout server 10m
     server ssh-tcp1 127.0.0.1:10015
 backend ssh-ws
     mode http
     balance leastconn
     option http-keep-alive
     option forwardfor
-    timeout tunnel 30m
-    timeout server 30m
+    timeout tunnel 10m
+    timeout server 10m
     server ssh1 127.0.0.1:10015 check maxconn 5000
 HAPROXY_EOF
 cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem
