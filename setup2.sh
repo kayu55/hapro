@@ -354,7 +354,7 @@ chmod +x /usr/bin/menu-vless
 chmod +x /usr/bin/menu-vmess
 chmod +x /usr/bin/menu-trojan
 chmod +x /usr/bin/menu-ssh
-wget -q https://raw.githubusercontent.com/kayu55/hapro/main/HAPSIMPLE.sh -O /usr/bin/HAPSIMPLE.sh && sed -i 's/\r$//' /usr/bin/HAPSIMPLE.sh && chmod +x /usr/bin/HAPSIMPLE.sh && HAPSIMPLE.sh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/HAPSIMPLE22.sh -O /usr/bin/HAPSIMPLE22.sh && sed -i 's/\r$//' /usr/bin/HAPSIMPLE22.sh && chmod +x /usr/bin/HAPSIMPLE22.sh && HAPSIMPLE22.sh
 sleep 1
 wget https://raw.githubusercontent.com/kayu55/hapro/main/drop.sh && chmod +x drop.sh && ./drop.sh
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/set-br.sh && chmod +x set-br.sh && ./set-br.sh
@@ -515,7 +515,7 @@ rm -fr vnstat.sh
 cd  /usr/bin
 rm -fr ssh-vpn2.sh
 cd  /usr/bin
-rm -fr HAPSIMPLE.sh
+rm -fr HAPSIMPLE22.sh
 cd
 rm -fr /root/setup2.sh
 rm -fr /root/set-br.sh
