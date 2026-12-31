@@ -450,41 +450,270 @@ uuid=$(grep -o '"id": *"[^"]*"' /etc/xray/config.json 2>/dev/null | head -n 1 | 
 if [[ "$uuid" == "" ]]; then uuid=$(cat /proc/sys/kernel/random/uuid); fi
 cat > /etc/xray/config.json <<XRAY_EOF
 {
-  "log": {"access": "/var/log/xray/access.log","error": "/var/log/xray/error.log","loglevel": "warning"},
+  "log": {
+    "access": "/var/log/xray/access.log",
+    "error": "/var/log/xray/error.log",
+    "loglevel": "warning"
+  },
   "inbounds": [
-    {"listen":"127.0.0.1","port":10085,"protocol":"dokodemo-door","settings":{"address":"127.0.0.1"},"tag":"api"},
-    {"listen":"127.0.0.1","port":$vless,"protocol":"vless","settings":{"decryption":"none","clients":[{"id":"${uuid}"
+    {
+      "listen": "127.0.0.1",
+      "port": 10085,
+      "protocol": "dokodemo-door",
+      "settings": {
+        "address": "127.0.0.1"
+      },
+      "tag": "api"
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": $vless,
+      "protocol": "vless",
+      "settings": {
+        "decryption": "none",
+        "clients": [
+          {
+            "id": "${uuid}"
 #vless
-}]},"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true},"streamSettings":{"network":"ws","wsSettings":{"path":"/vless"}}},
-    {"listen":"127.0.0.1","port":$vmess,"protocol":"vmess","settings":{"clients":[{"id":"${uuid}","alterId":0
+          }
+        ]
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/vless"
+        }
+      }
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": $vmess,
+      "protocol": "vmess",
+      "settings": {
+        "clients": [
+          {
+            "id": "${uuid}",
+            "alterId": 0
 #vmess
-}]},"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true},"streamSettings":{"network":"ws","wsSettings":{"path":"/vmess"}}},
-    {"listen":"127.0.0.1","port":$trojanws,"protocol":"trojan","settings":{"clients":[{"password":"${uuid}"
+             }
+          ]
+       },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/vmess"
+        }
+      }
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": $trojanws,
+      "protocol": "trojan",
+      "settings": {
+        "clients": [
+          {
+            "password": "${uuid}"
 #trojanws
-}]},"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true},"streamSettings":{"network":"ws","wsSettings":{"path":"/trojan-ws"}}},
-    {"listen":"127.0.0.1","port":$vlessgrpc,"protocol":"vless","settings":{"decryption":"none","clients":[{"id":"${uuid}"
+          }
+        ]
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/trojan-ws"
+        }
+      }
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": $vlessgrpc,
+      "protocol": "vless",
+      "settings": {
+        "decryption": "none",
+        "clients": [
+          {
+            "id": "${uuid}"
 #vlessgrpc
-}]},"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true},"streamSettings":{"network":"grpc","grpcSettings":{"serviceName":"vless-grpc"}}},
-    {"listen":"127.0.0.1","port":$vmessgrpc,"protocol":"vmess","settings":{"clients":[{"id":"${uuid}","alterId":0
+          }
+        ]
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      },
+      "streamSettings": {
+        "network": "grpc",
+        "grpcSettings": {
+          "serviceName": "vless-grpc"
+        }
+      }
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": $vmessgrpc,
+      "protocol": "vmess",
+      "settings": {
+        "clients": [
+          {
+            "id": "${uuid}",
+            "alterId": 0
 #vmessgrpc
-}]},"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true},"streamSettings":{"network":"grpc","grpcSettings":{"serviceName":"vmess-grpc"}}},
-    {"listen":"127.0.0.1","port":$trojangrpc,"protocol":"trojan","settings":{"clients":[{"password":"${uuid}"
+             }
+          ]
+       },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      },
+      "streamSettings": {
+        "network": "grpc",
+        "grpcSettings": {
+          "serviceName": "vmess-grpc"
+        }
+      }
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": $trojangrpc,
+      "protocol": "trojan",
+      "settings": {
+        "clients": [
+          {
+            "password": "${uuid}"
 #trojangrpc
-}]},"sniffing":{"enabled":true,"destOverride":["http","tls","quic"],"routeOnly":true},"streamSettings":{"network":"grpc","grpcSettings":{"serviceName":"trojan-grpc"}}}
+          }
+        ]
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      },
+      "streamSettings": {
+        "network": "grpc",
+        "grpcSettings": {
+          "serviceName": "trojan-grpc"
+        }
+      }
+    }
   ],
   "outbounds": [
-    {"protocol":"freedom","settings":{},"tag":"direct"},
-    {"protocol":"blackhole","settings":{},"tag":"blocked"},
-    {"protocol":"freedom","settings":{},"tag":"api"}
+    {
+      "protocol": "freedom",
+      "settings": {},
+      "tag": "direct"
+    },
+    {
+      "protocol": "blackhole",
+      "settings": {},
+      "tag": "blocked"
+    },
+    {
+      "protocol": "freedom",
+      "settings": {},
+      "tag": "api"
+    }
   ],
-  "routing": {"rules": [
-    {"type":"field","ip":["0.0.0.0/8","10.0.0.0/8","100.64.0.0/10","169.254.0.0/16","172.16.0.0/12","192.0.0.0/24","192.0.2.0/24","192.168.0.0/16","198.18.0.0/15","198.51.100.0/24","203.0.113.0/24","::1/128","fc00::/7","fe80::/10"],"outboundTag":"blocked"},
-    {"inboundTag":["api"],"outboundTag":"api","type":"field"},
-    {"type":"field","outboundTag":"blocked","protocol":["bittorrent"]}
-  ]},
+  "routing": {
+    "rules": [
+      {
+        "type": "field",
+        "ip": [
+          "0.0.0.0/8",
+          "10.0.0.0/8",
+          "100.64.0.0/10",
+          "169.254.0.0/16",
+          "172.16.0.0/12",
+          "192.0.0.0/24",
+          "192.0.2.0/24",
+          "192.168.0.0/16",
+          "198.18.0.0/15",
+          "198.51.100.0/24",
+          "203.0.113.0/24",
+          "::1/128",
+          "fc00::/7",
+          "fe80::/10"
+        ],
+        "outboundTag": "blocked"
+      },
+      {
+        "inboundTag": [
+          "api"
+        ],
+        "outboundTag": "api",
+        "type": "field"
+      },
+      {
+        "type": "field",
+        "outboundTag": "blocked",
+        "protocol": [
+          "bittorrent"
+        ]
+      }
+    ]
+  },
   "stats": {},
-  "api": {"services":["StatsService"],"tag":"api"},
-  "policy": {"levels":{"0":{"statsUserDownlink":true,"statsUserUplink":true}},"system":{"statsInboundUplink":true,"statsInboundDownlink":true,"statsOutboundUplink":true,"statsOutboundDownlink":true}}
+  "api": {
+    "services": [
+      "StatsService"
+    ],
+    "tag": "api"
+  },
+  "policy": {
+    "levels": {
+      "0": {
+        "statsUserDownlink": true,
+        "statsUserUplink": true
+      }
+    },
+    "system": {
+      "statsInboundUplink": true,
+      "statsInboundDownlink": true,
+      "statsOutboundUplink": true,
+      "statsOutboundDownlink": true
+    }
+  }
 }
 XRAY_EOF
 cp -f /etc/xray/config.json /usr/local/etc/xray/config.json
