@@ -16,27 +16,6 @@ fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M coun
 chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile
 echo "/swapfile none swap sw 0 0" >> /etc/fstab
 echo "vm.swappiness=10" > /etc/sysctl.d/99-swap.conf; sysctl -p /etc/sysctl.d/99-swap.conf
-cat > /etc/sysctl.d/99-optimasi.conf <<'OPTIMASI_EOF'
-fs.file-max = 1000000
-net.core.rmem_max = 16777216
-net.core.wmem_max = 16777216
-net.core.netdev_max_backlog = 5000
-net.core.somaxconn = 4096
-net.ipv4.tcp_syncookies = 1
-net.ipv4.tcp_tw_reuse = 1
-net.ipv4.tcp_fin_timeout = 30
-net.ipv4.tcp_keepalive_time = 30
-net.ipv4.tcp_keepalive_intvl = 10
-net.ipv4.tcp_keepalive_probes = 10
-net.ipv4.ip_local_port_range = 15000 65000
-net.ipv4.tcp_max_syn_backlog = 8192
-net.ipv4.tcp_max_tw_buckets = 20000
-net.ipv4.tcp_fastopen = 3
-net.ipv4.tcp_rmem = 4096 87380 16777216
-net.ipv4.tcp_wmem = 4096 65536 16777216
-net.ipv4.tcp_mtu_probing = 1
-OPTIMASI_EOF
-sysctl -p /etc/sysctl.d/99-optimasi.conf 2>/dev/null || true
 apt update -y 2>/dev/null
 apt install -y nginx haproxy python3 2>/dev/null
 systemctl unmask haproxy 2>/dev/null; systemctl unmask haproxy.service 2>/dev/null
