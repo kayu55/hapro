@@ -4,23 +4,18 @@ green='\033[0;32m'
 GREEN='\033[0;32m'
 clear
 [ -f /var/lib/scrz-prem/ipvps.conf ] && source /var/lib/scrz-prem/ipvps.conf
-if [[ "$IP" = "" ]]; then
-  domain=$(cat /etc/xray/domain)
-else
-  domain=$IP
-fi
+if [[ "$IP" = "" ]]; then domain=$(cat /etc/xray/domain); else domain=$IP; fi
 swapoff /swapfile 2>/dev/null || true
-rm -f /swapfile
-sed -i '/swapfile/d' /etc/fstab
+rm -f /swapfile; sed -i '/swapfile/d' /etc/fstab
 fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048
 chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile
 echo "/swapfile none swap sw 0 0" >> /etc/fstab
 echo "vm.swappiness=10" > /etc/sysctl.d/99-swap.conf; sysctl -p /etc/sysctl.d/99-swap.conf
+rm -f /etc/sysctl.d/99-optimasi.conf
 apt update -y 2>/dev/null
 apt install -y nginx haproxy python3 2>/dev/null
 systemctl unmask haproxy 2>/dev/null; systemctl unmask haproxy.service 2>/dev/null
-rm -f /etc/systemd/system/haproxy.service
-systemctl daemon-reload
+rm -f /etc/systemd/system/haproxy.service; systemctl daemon-reload
 mkdir -p /var/www/html /var/log/nginx /etc/nginx/conf.d /etc/nginx/sites-enabled
 echo "HAPROXY SIMPLE ARYA" > /var/www/html/index.html
 rm -f /etc/nginx/modules-enabled/50-mod-http-geoip2.conf
@@ -29,33 +24,19 @@ cat > /etc/nginx/nginx.conf <<'NGINXMAIN_EOF'
 user www-data;
 worker_processes auto;
 pid /run/nginx.pid;
-events {
-    worker_connections 4096;
-    multi_accept on;
-}
+events { worker_connections 4096; multi_accept on; }
 http {
-    sendfile on;
-    tcp_nopush on;
-    tcp_nodelay on;
-    keepalive_timeout 65;
-    types_hash_max_size 2048;
-    server_tokens off;
-    include /etc/nginx/mime.types;
-    default_type application/octet-stream;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_prefer_server_ciphers on;
-    access_log /var/log/nginx/access.log;
-    error_log /var/log/nginx/error.log;
-    gzip on;
-    include /etc/nginx/conf.d/*.conf;
-    include /etc/nginx/sites-enabled/*;
+    sendfile on; tcp_nopush on; tcp_nodelay on; keepalive_timeout 65;
+    types_hash_max_size 2048; server_tokens off;
+    include /etc/nginx/mime.types; default_type application/octet-stream;
+    ssl_protocols TLSv1.2 TLSv1.3; ssl_prefer_server_ciphers on;
+    access_log /var/log/nginx/access.log; error_log /var/log/nginx/error.log;
+    gzip on; include /etc/nginx/conf.d/*.conf; include /etc/nginx/sites-enabled/*;
 }
 NGINXMAIN_EOF
 rm -f /etc/nginx/sites-enabled/default /etc/nginx/sites-available/default
-rm -f /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf
-rm -f /etc/nginx/conf.d/web.conf /etc/nginx/conf.d/*.bak
-rm -f /etc/haproxy/haproxy.cfg
-systemctl stop haproxy nginx ws wstunnel 2>/dev/null || true
+rm -f /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf /etc/nginx/conf.d/web.conf /etc/nginx/conf.d/*.bak /etc/haproxy/haproxy.cfg
+timeout 10 systemctl stop haproxy nginx ws wstunnel 2>/dev/null || true
 systemctl disable ws wstunnel 2>/dev/null || true
 cat > /etc/nginx/conf.d/xray.conf <<'NGINX_EOF'
 server {
@@ -65,11 +46,8 @@ server {
   ssl_certificate /etc/xray/xray.crt;
   ssl_certificate_key /etc/xray/xray.key;
   ssl_protocols TLSv1.2 TLSv1.3;
-  root /var/www/html;
-  index index.html index.htm;
-  location / {
-    try_files $uri $uri/ =404;
-  }
+  root /var/www/html; index index.html index.htm;
+  location / { try_files $uri $uri/ =404; }
 }
 NGINX_EOF
 touch /etc/nginx/conf.d/grpc-tls.conf /etc/nginx/stream.conf
@@ -78,13 +56,21 @@ echo -e "[ ${green}INFO${NC} ] HAPROXY SIMPLE ANYAR - OS22 MAXCONN 10000 PORT 44
 mkdir -p /etc/systemd/system/dropbear.service.d
 cat > /etc/systemd/system/dropbear.service.d/banner.conf <<'DROPBEAR_EOF'
 [Service]
+Type=simple
 ExecStart=
 ExecStart=/usr/sbin/dropbear -F -E -b /etc/issue.net -p 143 -W 65536 -p 109 -p 69 -I 0
+TimeoutStopSec=5
+KillMode=mixed
+Restart=always
+RestartSec=3
 DROPBEAR_EOF
-touch /etc/issue.net
-systemctl daemon-reload
+touch /etc/issue.net; systemctl daemon-reload
 apt update -y
 apt install -y iptables iptables-persistent chrony curl socat xz-utils wget gnupg2 dnsutils lsb-release zip pwgen openssl netcat cron bash-completion ntpdate netcat-openbsd python3 dropbear 2>/dev/null || apt install -y chrony ntpdate netcat-openbsd python3 dropbear
+mkdir -p /etc/dropbear
+[ -f /etc/dropbear/dropbear_rsa_host_key ] || dropbearkey -t rsa -f /etc/dropbear/dropbear_rsa_host_key
+[ -f /etc/dropbear/dropbear_ecdsa_host_key ] || dropbearkey -t ecdsa -f /etc/dropbear/dropbear_ecdsa_host_key
+[ -f /etc/dropbear/dropbear_ed25519_host_key ] || dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key
 timedatectl set-timezone Asia/Jakarta
 grep -q "ClientAliveInterval" /etc/ssh/sshd_config || echo "ClientAliveInterval 30" >> /etc/ssh/sshd_config
 sed -i 's/^#*ClientAliveInterval.*/ClientAliveInterval 30/' /etc/ssh/sshd_config
@@ -99,59 +85,44 @@ if [ -f /etc/default/dropbear ]; then
   echo 'DROPBEAR_EXTRA_ARGS="-I 0"' >> /etc/default/dropbear
 fi
 sysctl -p 2>/dev/null || true
-sysctl -p /etc/sysctl.d/99-optimasi.conf 2>/dev/null || true
-systemctl daemon-reload
-systemctl enable dropbear ssh 2>/dev/null || true
-systemctl restart ssh dropbear 2>/dev/null || true
+systemctl daemon-reload; systemctl enable dropbear ssh 2>/dev/null || true
+timeout 10 systemctl restart ssh 2>/dev/null || true
+timeout 10 systemctl restart dropbear 2>/dev/null || { systemctl kill -s KILL dropbear 2>/dev/null; sleep 1; timeout 10 systemctl start dropbear 2>/dev/null; }
 ss -tlnp | grep dropbear || echo "DROPBEAR GAGAL! Cek: journalctl -u dropbear --no-pager"
-timedatectl set-ntp true 2>/dev/null
-systemctl enable chrony 2>/dev/null || true
-systemctl restart chrony 2>/dev/null || true
-ntpdate pool.ntp.org 2>/dev/null || true
+timedatectl set-ntp true 2>/dev/null; systemctl enable chrony 2>/dev/null || true
+timeout 10 systemctl restart chrony 2>/dev/null || true
+timeout 10 ntpdate pool.ntp.org 2>/dev/null || true
 echo -e "[ ${green}INFO${NC} ] Downloading Xray core"
 mkdir -p /run/xray /var/log/xray /etc/xray /home/vps/public_html
-chown www-data:www-data /run/xray
-chown -R www-data:www-data /var/log/xray /etc/xray
-touch /var/log/xray/access.log /var/log/xray/error.log
-mkdir -p /root/.acme.sh
-curl https://acme-install.netlify.app/acme.sh -o /root/.acme.sh/acme.sh
-chmod +x /root/.acme.sh/acme.sh
+chown www-data:www-data /run/xray; chown -R www-data:www-data /var/log/xray /etc/xray
+touch /var/log/xray/access.log /var/log/xray/error.log; mkdir -p /root/.acme.sh
+curl https://acme-install.netlify.app/acme.sh -o /root/.acme.sh/acme.sh; chmod +x /root/.acme.sh/acme.sh
 /root/.acme.sh/acme.sh --upgrade --auto-upgrade
 /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt
-systemctl stop haproxy nginx 2>/dev/null; sleep 1
+timeout 10 systemctl stop haproxy nginx 2>/dev/null; sleep 1
 rm -rf /root/.acme.sh/${domain}_ecc
 /root/.acme.sh/acme.sh --issue -d $domain --standalone -k ec-384 --force
 ~/.acme.sh/acme.sh --install-cert -d $domain --ecc --fullchainpath /etc/xray/xray.crt --keypath /etc/xray/xray.key
-if [ ! -s /etc/xray/xray.crt ] || [ ! -s /etc/xray/xray.key ]; then
-  echo "CERT GAGAL! Cek domain $domain wes ngarah neng IP VPS urung"
-  exit 1
-fi
-chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
-chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
-cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem
-cp -f /etc/haproxy/hap.pem /etc/haproxy/xray.pem
-chown haproxy:haproxy /etc/haproxy/hap.pem /etc/haproxy/xray.pem
-chmod 640 /etc/haproxy/hap.pem /etc/haproxy/xray.pem
+if [ ! -s /etc/xray/xray.crt ] || [ ! -s /etc/xray/xray.key ]; then echo "CERT GAGAL! Cek domain $domain wes ngarah neng IP VPS urung"; exit 1; fi
+chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key; chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
+cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem; cp -f /etc/haproxy/hap.pem /etc/haproxy/xray.pem
+chown haproxy:haproxy /etc/haproxy/hap.pem /etc/haproxy/xray.pem; chmod 640 /etc/haproxy/hap.pem /etc/haproxy/xray.pem
 cat > /usr/local/bin/ssl_renew.sh <<'RENEW_EOF'
 #!/bin/bash
-systemctl stop haproxy
+timeout 10 systemctl stop haproxy
 "/root/.acme.sh"/acme.sh --cron --home "/root/.acme.sh" &> /root/renew_ssl.log
 DOMAIN=$(cat /etc/xray/domain 2>/dev/null)
 [ -n "$DOMAIN" ] && "/root/.acme.sh"/acme.sh --install-cert -d $DOMAIN --ecc --fullchainpath /etc/xray/xray.crt --keypath /etc/xray/xray.key
-chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key
-chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
-cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem
-cp -f /etc/haproxy/hap.pem /etc/haproxy/xray.pem
-chown haproxy:haproxy /etc/haproxy/hap.pem /etc/haproxy/xray.pem
-chmod 640 /etc/haproxy/hap.pem /etc/haproxy/xray.pem
-systemctl start haproxy; systemctl restart xray haproxy nginx
+chown www-data:www-data /etc/xray/xray.crt /etc/xray/xray.key; chmod 640 /etc/xray/xray.key; chmod 644 /etc/xray/xray.crt
+cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem; cp -f /etc/haproxy/hap.pem /etc/haproxy/xray.pem
+chown haproxy:haproxy /etc/haproxy/hap.pem /etc/haproxy/xray.pem; chmod 640 /etc/haproxy/hap.pem /etc/haproxy/xray.pem
+systemctl start haproxy; timeout 15 systemctl restart xray haproxy nginx
 RENEW_EOF
 chmod +x /usr/local/bin/ssl_renew.sh
 if ! grep -q 'ssl_renew.sh' /var/spool/cron/crontabs/root 2>/dev/null; then (crontab -l 2>/dev/null; echo "0 0 */5 * * /usr/local/bin/ssl_renew.sh") | crontab -; fi
 echo -e "${green}HAPROXY SIMPLE - WS + GRPC 443 - SSH 10015 - TIMEOUT 2JAM${NC}"
 mkdir -p /usr/bin/xray /etc/xray /usr/local/etc/xray
-vless=10001; vmess=10002; trojanws=10003
-vlessgrpc=10005; vmessgrpc=10006; trojangrpc=10007
+vless=10001; vmess=10002; trojanws=10003; vlessgrpc=10005; vmessgrpc=10006; trojangrpc=10007
 cat > /etc/xray/port.conf <<PORT_EOF
 PUBLIC     : 443 80 8880
 VLESS WS   : $vless
@@ -163,14 +134,11 @@ TROJAN GRPC: $trojangrpc
 SSH WS     : 10015
 PORT_EOF
 if ! bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install; then echo "Instalasi Xray gagal."; exit 1; fi
-rm -rf /etc/systemd/system/xray.service.d
-mkdir -p /var/lib/haproxy /etc/haproxy/errors /run/haproxy
-chown haproxy:haproxy /var/lib/haproxy /run/haproxy
+rm -rf /etc/systemd/system/xray.service.d; mkdir -p /var/lib/haproxy /etc/haproxy/errors /run/haproxy; chown haproxy:haproxy /var/lib/haproxy /run/haproxy
 cat > /usr/local/bin/ws-stunnel <<'PYEOF'
 #!/usr/bin/env python3
 import socket, threading, select
-LISTEN = ('127.0.0.1', 10015)
-TARGET = ('127.0.0.1', 109)
+LISTEN = ('127.0.0.1', 10015); TARGET = ('127.0.0.1', 109)
 RESPONSE = b'HTTP/1.1 101 <b><font color="green">Direct By Nbc-Group</font></b>\r\n\r\nContent-Length: 104857600000\r\n\r\n'
 def forward(a, b, first=b""):
     try:
@@ -191,50 +159,34 @@ def forward(a, b, first=b""):
         except: pass
 def find_header(data, name):
     for line in data.split(b"\r\n"):
-        if line.lower().startswith(name.lower() + b":"):
-            return line.split(b":", 1)[1].strip()
+        if line.lower().startswith(name.lower() + b":"): return line.split(b":", 1)[1].strip()
     return b""
 def handle(client):
     try:
-        client.settimeout(5)
-        client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        client.settimeout(5); client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         data = client.recv(16384)
-        if not data:
-            client.close(); return
+        if not data: client.close(); return
         if data.startswith(b"SSH-"):
-            target = socket.create_connection(TARGET, timeout=5)
-            client.settimeout(None); target.settimeout(None)
-            forward(client, target, first=data)
-            return
-        hostport = find_header(data, b"X-Real-Host")
-        target = TARGET
+            target = socket.create_connection(TARGET, timeout=5); client.settimeout(None); target.settimeout(None); forward(client, target, first=data); return
+        hostport = find_header(data, b"X-Real-Host"); target = TARGET
         if hostport.startswith(b"127.0.0.1:") or hostport.startswith(b"localhost:"):
             try: target = ('127.0.0.1', int(hostport.rsplit(b":", 1)[1]))
             except: target = TARGET
         if find_header(data, b"X-Split"):
-            try:
-                client.settimeout(2)
-                client.recv(16384)
+            try: client.settimeout(2); client.recv(16384)
             except: pass
-        leftover = b""
-        idx = data.find(b"\r\n\r\n")
-        if idx != -1 and data[idx+4:].startswith(b"SSH-"):
-            leftover = data[idx+4:]
-        target_sock = socket.create_connection(target, timeout=5)
-        client.sendall(RESPONSE)
-        client.settimeout(None); target_sock.settimeout(None)
-        target_sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        leftover = b""; idx = data.find(b"\r\n\r\n")
+        if idx != -1 and data[idx+4:].startswith(b"SSH-"): leftover = data[idx+4:]
+        target_sock = socket.create_connection(target, timeout=5); client.sendall(RESPONSE)
+        client.settimeout(None); target_sock.settimeout(None); target_sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         forward(client, target_sock, first=leftover)
     except:
         try: client.close()
         except: pass
-s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-s.bind(LISTEN); s.listen(512)
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(LISTEN); s.listen(512)
 print("ws-stunnel 10015 -> 109", flush=True)
 while True:
-    c, _ = s.accept()
-    threading.Thread(target=handle, args=(c,), daemon=True).start()
+    c, _ = s.accept(); threading.Thread(target=handle, args=(c,), daemon=True).start()
 PYEOF
 chmod +x /usr/local/bin/ws-stunnel
 cat > /etc/systemd/system/ws-stunnel.service <<'SVC_EOF'
@@ -245,11 +197,11 @@ After=network.target
 ExecStart=/usr/bin/python3 /usr/local/bin/ws-stunnel
 Restart=always
 RestartSec=3
+TimeoutStopSec=5
 [Install]
 WantedBy=multi-user.target
 SVC_EOF
-systemctl daemon-reload
-NBTHREAD=$(nproc)
+systemctl daemon-reload; NBTHREAD=$(nproc)
 cat > /etc/haproxy/haproxy.cfg <<HAPROXY_EOF
 global
     stats socket /run/haproxy/admin.sock mode 660 level admin expose-fd listeners
@@ -420,10 +372,8 @@ backend ssh-ws
     timeout server 10m
     server ssh1 127.0.0.1:10015 check maxconn 5000
 HAPROXY_EOF
-cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem
-cp -f /etc/haproxy/hap.pem /etc/haproxy/xray.pem
-chown haproxy:haproxy /etc/haproxy/hap.pem /etc/haproxy/xray.pem
-chmod 640 /etc/haproxy/hap.pem /etc/haproxy/xray.pem
+cat /etc/xray/xray.crt /etc/xray/xray.key > /etc/haproxy/hap.pem; cp -f /etc/haproxy/hap.pem /etc/haproxy/xray.pem
+chown haproxy:haproxy /etc/haproxy/hap.pem /etc/haproxy/xray.pem; chmod 640 /etc/haproxy/hap.pem /etc/haproxy/xray.pem
 haproxy -c -f /etc/haproxy/haproxy.cfg
 uuid=$(grep -o '"id": *"[^"]*"' /etc/xray/config.json 2>/dev/null | head -n 1 | cut -d'"' -f4)
 if [[ "$uuid" == "" ]]; then uuid=$(cat /proc/sys/kernel/random/uuid); fi
@@ -711,6 +661,8 @@ AmbientCapabilities=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
 NoNewPrivileges=true
 ExecStart=/usr/local/bin/xray run -config /etc/xray/config.json
 Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
 LimitNPROC=10000
 LimitNOFILE=1000000
 [Install]
@@ -725,17 +677,18 @@ Wants=network-online.target
 RuntimeDirectory=haproxy
 RuntimeDirectoryMode=0755
 LimitNOFILE=200000
+TimeoutStopSec=5
 ExecStartPre=/bin/mkdir -p /run/haproxy /var/lib/haproxy
 ExecStartPre=/bin/chown haproxy:haproxy /run/haproxy /var/lib/haproxy
 ExecStartPre=/usr/sbin/haproxy -c -f /etc/haproxy/haproxy.cfg
 Restart=always
 RestartSec=3
 OVERRIDE_EOF
-systemctl daemon-reload
-systemctl enable xray haproxy nginx ws-stunnel dropbear ssh 2>/dev/null
-nginx -t && systemctl restart nginx; sleep 1
-systemctl restart xray haproxy ws-stunnel 2>/dev/null; sleep 2
-systemctl restart dropbear 2>/dev/null; sleep 1
+systemctl daemon-reload; systemctl enable xray haproxy nginx ws-stunnel dropbear ssh 2>/dev/null
+nginx -t && timeout 10 systemctl restart nginx; sleep 1
+timeout 15 systemctl restart xray haproxy ws-stunnel 2>/dev/null; sleep 2
+timeout 10 systemctl restart dropbear 2>/dev/null || { systemctl kill -s KILL dropbear 2>/dev/null; sleep 1; timeout 10 systemctl start dropbear 2>/dev/null; }
+sleep 1
 ss -tlnp | grep -E '109|10015|81' || echo "DROPBEAR 109 / WS 10015 / NGINX 81 GAGAL!"
 echo -e "[ ${GREEN}ok${NC} ] STATUS: XRAY=$(systemctl is-active xray) HAPROXY=$(systemctl is-active haproxy) NGINX=$(systemctl is-active nginx) WS-STUNNEL=$(systemctl is-active ws-stunnel) DROPBEAR=$(systemctl is-active dropbear)"
 DOMAIN=$(cat /etc/xray/domain 2>/dev/null)
@@ -754,7 +707,7 @@ SystemMaxUse=100M
 SystemKeepFree=500M
 MaxRetentionSec=2day
 JOURNAL_EOF
-systemctl restart systemd-journald
+timeout 10 systemctl restart systemd-journald 2>/dev/null || true
 (crontab -l 2>/dev/null | grep -v "journalctl --vacuum"; echo "0 3 * * * journalctl --vacuum-size=100M >/dev/null 2>&1; truncate -s 0 /var/log/xray/*.log 2>/dev/null") | crontab -
 journalctl --vacuum-size=100M >/dev/null 2>&1 || true
 echo "SNIFFING: $(grep -c '"sniffing"' /etc/xray/config.json) inbound (kudune 6) - TORRENT DIBLOKIR"
