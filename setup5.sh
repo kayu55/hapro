@@ -369,8 +369,7 @@ wget -q -O /usr/bin/trialvmess "https://raw.githubusercontent.com/kayu55/aku/mai
 wget -q -O /usr/bin/trialvless "https://raw.githubusercontent.com/kayu55/aku/main/trialvless.sh"
 wget -q -O /usr/bin/trialtrojan "https://raw.githubusercontent.com/kayu55/aku/main/trialtrojan.sh"
 #wget -q -O /usr/bin/autoreboot "https://raw.githubusercontent.com/kayu55/aku/main/options/autoreboot.sh"
-wget -q -O /usr/bin/restart "https://raw.githubusercontent.com/kayu55/hapro/main/menus/restart.sh"
-wget -q -O /usr/bin/tendang "https://raw.githubusercontent.com/kayu55/hapro/main/tendang.sh"
+wget -q -O /usr/bin/restart "https://raw.githubusercontent.com/kayu55/hapro/main/menus/restart.sh""
 wget -q -O /usr/bin/cleaner "https://raw.githubusercontent.com/kayu55/hapro/main/cleaner.sh"
 wget -q -O /usr/bin/running "https://raw.githubusercontent.com/kayu55/hapro/main/running.sh"
 wget -q -O /usr/bin/speedtest "https://raw.githubusercontent.com/kayu55/aku/main/tools/speedtest_cli.py"
@@ -391,6 +390,7 @@ wget -q https://raw.githubusercontent.com/kayu55/hapro/main/restore.sh -O /usr/b
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekvps.sh -O /usr/bin/cekvps && sed -i 's/\r$//' /usr/bin/cekvps
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/babi.sh -O /usr/bin/babi && sed -i 's/\r$//' /usr/bin/babi
 wget -q https://raw.githubusercontent.com/kayu55/hapro/main/cekssh.sh -O /usr/bin/cekssh && sed -i 's/\r$//' /usr/bin/cekssh
+wget -q https://raw.githubusercontent.com/kayu55/hapro/main/tendang.sh -O /usr/bin/tendang && sed -i 's/\r$//' /usr/bin/tendang
 
 chmod +x /usr/bin/create_vmess
 chmod +x /usr/bin/create_vless
