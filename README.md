@@ -1,31 +1,36 @@
 ````
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup.sh && chmod +x setup.sh && ./setup.sh
 ````
-### os 22 tidak multipat Haproxy fallback
+### ubuntu 22 tidak multipat Haproxy fallback
 ````
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/main.sh && chmod +x main.sh && ./main.sh
 ````
-### install haproxy 0s 20 , 22
+### install haproxy simple ubuntu 20 , 22
 ```
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup2.sh && chmod +x setup2.sh && ./setup2.sh
 ````
-### instal os hapsimple 24 fallback
+### instal os hapsimple ubuntu 24 fallback
 ````
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup33.sh && chmod +x setup33.sh && ./setup33.sh
 ````
 
-### instal os hapsimple 24
+### instal os hapsimple ubuntu 24
 ````
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup3.sh && chmod +x setup3.sh && ./setup3.sh
 ````
-### fix os haproxy fallback 26
+### fix os haproxy fallback ubuntu 26
 ````
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup4.sh && chmod +x setup4.sh && ./setup4.sh
 ````
-### Haproxy simple os 26
+### Haproxy simple os ubuntu 26
 ````
 apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup5.sh && chmod +x setup5.sh && ./setup5.sh
 ````
+### Haproxy simple os debian13
+````
+apt update && apt upgrade -y && update-grub && sleep 2 && sysctl -w net.ipv6.conf.all.disable_ipv6=1 && sysctl -w net.ipv6.conf.default.disable_ipv6=1 && apt update && apt upgrade && apt install -y bzip2 gzip coreutils screen curl unzip && wget -q https://raw.githubusercontent.com/kayu55/hapro/main/setup6.sh && chmod +x setup6.sh && ./setup6.sh
+````
+
 ## fix bug sni vray gak konek
 ````
 cat > /usr/bin/fix-sni << 'EOF'
